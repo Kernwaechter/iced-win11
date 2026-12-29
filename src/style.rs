@@ -25,13 +25,22 @@ pub const RADIUS: f32 = 4.0;
 pub const RADIUS_LARGE: f32 = 8.0;
 
 fn edge(color: Color, width: f32, radius: impl Into<border::Radius>) -> Border {
-    Border { color, width, radius: radius.into() }
+    Border {
+        color,
+        width,
+        radius: radius.into(),
+    }
 }
 
 // ---- Buttons ------------------------------------------------------------------------------------
 
 fn button_from(fill: Option<Color>, text: Color, border: Border) -> button::Style {
-    button::Style { background: fill.map(Background::Color), text_color: text, border, ..button::Style::default() }
+    button::Style {
+        background: fill.map(Background::Color),
+        text_color: text,
+        border,
+        ..button::Style::default()
+    }
 }
 
 /// The standard button
@@ -84,7 +93,10 @@ pub fn subtle_button(theme: &Theme, status: button::Status) -> button::Style {
 pub fn link_button(theme: &Theme, status: button::Status) -> button::Style {
     let c = Colors::of(theme);
     let text = if status == button::Status::Disabled { c.text_disabled } else { c.accent_text };
-    button::Style { text_color: text, ..subtle_button(theme, status) }
+    button::Style {
+        text_color: text,
+        ..subtle_button(theme, status)
+    }
 }
 
 /// An entry of the sidebar or of a list, `selected` highlights it
@@ -93,7 +105,14 @@ pub fn item(selected: bool) -> impl Fn(&Theme, button::Status) -> button::Style 
         let c = Colors::of(theme);
         let mut s = subtle_button(theme, status);
         if selected {
-            s.background = Some(if status == button::Status::Hovered { c.subtle_pressed } else { c.subtle_hover }.into());
+            s.background = Some(
+                if status == button::Status::Hovered {
+                    c.subtle_pressed
+                } else {
+                    c.subtle_hover
+                }
+                .into(),
+            );
         }
         s
     }
@@ -123,7 +142,12 @@ pub fn text_input(theme: &Theme, status: text_input::Status) -> text_input::Styl
     };
     // iced only knows a uniform border, so the line is a gradient with a hard edge, measured for a height of 32 points
     let background: Background = if stop < 1.0 {
-        Linear::new(Degrees(180.0)).add_stop(0.0, fill).add_stop(stop, fill).add_stop(stop + 0.001, line).add_stop(1.0, line).into()
+        Linear::new(Degrees(180.0))
+            .add_stop(0.0, fill)
+            .add_stop(stop, fill)
+            .add_stop(stop + 0.001, line)
+            .add_stop(1.0, line)
+            .into()
     } else {
         fill.into()
     };
@@ -174,7 +198,13 @@ pub fn radio(theme: &Theme, status: radio::Status) -> radio::Style {
         radio::Status::Hovered { is_selected } => (is_selected, true),
     };
     let (fill, stroke) = outline(&c, on, hovered, false);
-    radio::Style { background: fill.into(), dot_color: c.on_accent, border_width: if on { 0.0 } else { 1.0 }, border_color: stroke, text_color: Some(c.text) }
+    radio::Style {
+        background: fill.into(),
+        dot_color: c.on_accent,
+        border_width: if on { 0.0 } else { 1.0 },
+        border_color: stroke,
+        text_color: Some(c.text),
+    }
 }
 
 /// A toggle switch
@@ -210,7 +240,11 @@ pub fn toggler(theme: &Theme, status: toggler::Status) -> toggler::Style {
 pub fn slider(theme: &Theme, status: slider::Status) -> slider::Style {
     let c = Colors::of(theme);
     slider::Style {
-        rail: slider::Rail { backgrounds: (c.accent.into(), c.strong_stroke.into()), width: 4.0, border: edge(Color::TRANSPARENT, 0.0, 2.0) },
+        rail: slider::Rail {
+            backgrounds: (c.accent.into(), c.strong_stroke.into()),
+            width: 4.0,
+            border: edge(Color::TRANSPARENT, 0.0, 2.0),
+        },
         handle: slider::Handle {
             shape: slider::HandleShape::Circle { radius: 10.0 },
             background: c.accent.into(),
@@ -232,14 +266,24 @@ pub fn pick_list(theme: &Theme, status: pick_list::Status) -> pick_list::Style {
         pick_list::Status::Hovered => c.control_hover,
         pick_list::Status::Opened { .. } => c.control_pressed,
     };
-    pick_list::Style { text_color: c.text, placeholder_color: c.text_secondary, handle_color: c.text_secondary, background: fill.into(), border: edge(c.control_stroke, 1.0, RADIUS) }
+    pick_list::Style {
+        text_color: c.text,
+        placeholder_color: c.text_secondary,
+        handle_color: c.text_secondary,
+        background: fill.into(),
+        border: edge(c.control_stroke, 1.0, RADIUS),
+    }
 }
 
 /// The open list of a drop-down
 pub fn menu(theme: &Theme) -> iced_menu::Style {
     let c = Colors::of(theme);
     // The selected entry has to stand out on the menu surface; `subtle_hover` alone would be too faint over the whole menu
-    let selected = if c.dark { Color::WHITE.scale_alpha(0.08) } else { Color::BLACK.scale_alpha(0.06) };
+    let selected = if c.dark {
+        Color::WHITE.scale_alpha(0.08)
+    } else {
+        Color::BLACK.scale_alpha(0.06)
+    };
     iced_menu::Style {
         background: c.flyout.into(),
         border: edge(c.flyout_stroke, 1.0, RADIUS_LARGE),
@@ -253,11 +297,20 @@ pub fn menu(theme: &Theme) -> iced_menu::Style {
 // ---- Surfaces -----------------------------------------------------------------------------------
 
 fn shadow(c: &Colors, depth: f32) -> Shadow {
-    Shadow { color: Color::BLACK.scale_alpha(if c.dark { 0.26 } else { 0.14 }), offset: Vector::new(0.0, depth / 2.0), blur_radius: depth * 2.0 }
+    Shadow {
+        color: Color::BLACK.scale_alpha(if c.dark { 0.26 } else { 0.14 }),
+        offset: Vector::new(0.0, depth / 2.0),
+        blur_radius: depth * 2.0,
+    }
 }
 
 fn surface(background: Color, border: Border, c: &Colors) -> container::Style {
-    container::Style { background: Some(background.into()), border, text_color: Some(c.text), ..container::Style::default() }
+    container::Style {
+        background: Some(background.into()),
+        border,
+        text_color: Some(c.text),
+        ..container::Style::default()
+    }
 }
 
 /// The window background and the sidebar
@@ -294,29 +347,47 @@ pub fn card_secondary(theme: &Theme) -> container::Style {
 /// A dialog
 pub fn dialog(theme: &Theme) -> container::Style {
     let c = Colors::of(theme);
-    container::Style { shadow: shadow(&c, 32.0), ..surface(c.flyout, edge(c.flyout_stroke, 1.0, RADIUS_LARGE), &c) }
+    container::Style {
+        shadow: shadow(&c, 32.0),
+        ..surface(c.flyout, edge(c.flyout_stroke, 1.0, RADIUS_LARGE), &c)
+    }
 }
 
 /// A short hint under the mouse
 pub fn tooltip(theme: &Theme) -> container::Style {
     let c = Colors::of(theme);
-    container::Style { shadow: shadow(&c, 4.0), ..surface(c.flyout, edge(c.flyout_stroke, 1.0, RADIUS), &c) }
+    container::Style {
+        shadow: shadow(&c, 4.0),
+        ..surface(c.flyout, edge(c.flyout_stroke, 1.0, RADIUS), &c)
+    }
 }
 
 /// The dimming behind a dialog
 pub fn smoke(theme: &Theme) -> container::Style {
-    container::Style { background: Some(Colors::of(theme).smoke.into()), ..container::Style::default() }
+    container::Style {
+        background: Some(Colors::of(theme).smoke.into()),
+        ..container::Style::default()
+    }
 }
 
 /// A progress bar
 pub fn progress_bar(theme: &Theme) -> progress_bar::Style {
     let c = Colors::of(theme);
-    progress_bar::Style { background: c.strong_stroke_disabled.into(), bar: c.accent.into(), border: edge(Color::TRANSPARENT, 0.0, 1.5) }
+    progress_bar::Style {
+        background: c.strong_stroke_disabled.into(),
+        bar: c.accent.into(),
+        border: edge(Color::TRANSPARENT, 0.0, 1.5),
+    }
 }
 
 /// A divider line
 pub fn divider(theme: &Theme) -> rule::Style {
-    rule::Style { color: Colors::of(theme).divider, radius: 0.0.into(), fill_mode: rule::FillMode::Full, snap: true }
+    rule::Style {
+        color: Colors::of(theme).divider,
+        radius: 0.0.into(),
+        fill_mode: rule::FillMode::Full,
+        snap: true,
+    }
 }
 
 /// Scrollbars: thin and without a visible track
@@ -324,20 +395,36 @@ pub fn scrollable(theme: &Theme, status: scrollable::Status) -> scrollable::Styl
     let c = Colors::of(theme);
     let (vertical, horizontal) = match status {
         scrollable::Status::Active { .. } => (false, false),
-        scrollable::Status::Hovered { is_horizontal_scrollbar_hovered: h, is_vertical_scrollbar_hovered: v, .. } => (v, h),
-        scrollable::Status::Dragged { is_horizontal_scrollbar_dragged: h, is_vertical_scrollbar_dragged: v, .. } => (v, h),
+        scrollable::Status::Hovered {
+            is_horizontal_scrollbar_hovered: h,
+            is_vertical_scrollbar_hovered: v,
+            ..
+        } => (v, h),
+        scrollable::Status::Dragged {
+            is_horizontal_scrollbar_dragged: h,
+            is_vertical_scrollbar_dragged: v,
+            ..
+        } => (v, h),
     };
     let rail = |strong: bool| scrollable::Rail {
         background: None,
         border: Border::default(),
-        scroller: scrollable::Scroller { background: (if strong { c.strong_stroke } else { c.strong_stroke.scale_alpha(0.65) }).into(), border: edge(Color::TRANSPARENT, 0.0, 3.0) },
+        scroller: scrollable::Scroller {
+            background: (if strong { c.strong_stroke } else { c.strong_stroke.scale_alpha(0.65) }).into(),
+            border: edge(Color::TRANSPARENT, 0.0, 3.0),
+        },
     };
     scrollable::Style {
         container: container::Style::default(),
         vertical_rail: rail(vertical),
         horizontal_rail: rail(horizontal),
         gap: None,
-        auto_scroll: scrollable::AutoScroll { background: c.flyout.into(), border: edge(c.flyout_stroke, 1.0, RADIUS_LARGE), shadow: shadow(&c, 8.0), icon: c.text },
+        auto_scroll: scrollable::AutoScroll {
+            background: c.flyout.into(),
+            border: edge(c.flyout_stroke, 1.0, RADIUS_LARGE),
+            shadow: shadow(&c, 8.0),
+            icon: c.text,
+        },
     }
 }
 
@@ -345,10 +432,14 @@ pub fn scrollable(theme: &Theme, status: scrollable::Status) -> scrollable::Styl
 
 /// Text for descriptions
 pub fn text_secondary(theme: &Theme) -> text::Style {
-    text::Style { color: Some(Colors::of(theme).text_secondary) }
+    text::Style {
+        color: Some(Colors::of(theme).text_secondary),
+    }
 }
 
 /// Text in the accent color
 pub fn text_accent(theme: &Theme) -> text::Style {
-    text::Style { color: Some(Colors::of(theme).accent_text) }
+    text::Style {
+        color: Some(Colors::of(theme).accent_text),
+    }
 }

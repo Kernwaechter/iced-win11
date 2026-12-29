@@ -7,7 +7,11 @@ use iced::widget::{Text, text};
 use iced::{Pixels, Theme};
 
 const fn segoe(weight: Weight) -> Font {
-    Font { family: Family::Name("Segoe UI Variable"), weight, ..Font::DEFAULT }
+    Font {
+        family: Family::Name("Segoe UI Variable"),
+        weight,
+        ..Font::DEFAULT
+    }
 }
 
 /// The regular font, for `.default_font(…)`

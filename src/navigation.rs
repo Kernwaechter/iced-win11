@@ -37,7 +37,16 @@ pub struct Navigation<'a, S, M> {
 impl<'a, S: PartialEq + Clone + 'a, M: Clone + 'a> Navigation<'a, S, M> {
     /// `selected` is the open page, `on_select` turns a clicked page into a message
     pub fn new(selected: &'a S, on_select: impl Fn(S) -> M + 'a) -> Self {
-        Self { selected, on_select: Box::new(on_select), top: vec![], bottom: vec![], compact: false, on_toggle: None, back: None, header: None }
+        Self {
+            selected,
+            on_select: Box::new(on_select),
+            top: vec![],
+            bottom: vec![],
+            compact: false,
+            on_toggle: None,
+            back: None,
+            header: None,
+        }
     }
 
     /// Adds an entry
@@ -88,7 +97,17 @@ impl<'a, S: PartialEq + Clone + 'a, M: Clone + 'a> Navigation<'a, S, M> {
         let compact = self.compact;
         let mut sidebar = Column::new().spacing(4);
 
-        let tool = |i: Icon, m: Option<M>| container(Button::new(center_y(i.text())).width(40).height(36).padding([0, 12]).style(style::subtle_button).on_press_maybe(m)).padding([0, 4]);
+        let tool = |i: Icon, m: Option<M>| {
+            container(
+                Button::new(center_y(i.text()))
+                    .width(40)
+                    .height(36)
+                    .padding([0, 12])
+                    .style(style::subtle_button)
+                    .on_press_maybe(m),
+            )
+            .padding([0, 4])
+        };
         if let Some(m) = self.back {
             sidebar = sidebar.push(tool(Icon::BACK, m));
         }
@@ -100,15 +119,32 @@ impl<'a, S: PartialEq + Clone + 'a, M: Clone + 'a> Navigation<'a, S, M> {
         }
 
         let (selected, on_select) = (self.selected, &self.on_select);
-        let list = |parts: Vec<Part<'a, S>>| parts.into_iter().fold(Column::new().spacing(4), |c, p| c.push(part(p, selected, on_select, compact)));
+        let list = |parts: Vec<Part<'a, S>>| {
+            parts
+                .into_iter()
+                .fold(Column::new().spacing(4), |c, p| c.push(part(p, selected, on_select, compact)))
+        };
         sidebar = sidebar.push(scroll_area(list(self.top)).height(Fill));
         if !self.bottom.is_empty() {
             sidebar = sidebar.push(list(self.bottom));
         }
 
-        let sidebar = container(sidebar).width(Fill).height(Fill).padding(Padding { top: 4.0, bottom: 4.0, ..Padding::ZERO });
-        let sidebar = Element::new(Width { content: sidebar.into(), is_narrow: compact, wide: WIDE, narrow: NARROW });
-        container(row![sidebar, container(content).width(Fill).height(Fill).style(style::content)]).width(Fill).height(Fill).style(style::background).into()
+        let sidebar = container(sidebar).width(Fill).height(Fill).padding(Padding {
+            top: 4.0,
+            bottom: 4.0,
+            ..Padding::ZERO
+        });
+        let sidebar = Element::new(Width {
+            content: sidebar.into(),
+            is_narrow: compact,
+            wide: WIDE,
+            narrow: NARROW,
+        });
+        container(row![sidebar, container(content).width(Fill).height(Fill).style(style::content)])
+            .width(Fill)
+            .height(Fill)
+            .style(style::background)
+            .into()
     }
 }
 
@@ -116,22 +152,44 @@ fn part<'a, S: PartialEq + 'a, M: Clone + 'a>(p: Part<'a, S>, selected: &S, on_s
     match p {
         Part::Divider => container(divider()).padding([4, 0]).into(),
         Part::Group(_) if compact => container(divider()).padding([4, 0]).into(),
-        Part::Group(name) => container(typography::body_strong(name)).padding(Padding { top: 12.0, right: 16.0, bottom: 4.0, left: 16.0 }).into(),
+        Part::Group(name) => container(typography::body_strong(name))
+            .padding(Padding {
+                top: 12.0,
+                right: 16.0,
+                bottom: 4.0,
+                left: 16.0,
+            })
+            .into(),
         Part::Item(icon, name, page) => {
             let on = *selected == page;
             // The short bar on the left marks the open page
             let bar = container(space().width(3).height(16)).style(move |t: &Theme| iced::widget::container::Style {
                 background: on.then(|| Colors::of(t).accent.into()),
-                border: Border { radius: 1.5.into(), ..Border::default() },
+                border: Border {
+                    radius: 1.5.into(),
+                    ..Border::default()
+                },
                 ..Default::default()
             });
             let mut line = row![bar, space().width(9), icon.text()].align_y(Alignment::Center);
             if !compact {
-                line = line.push(space().width(12)).push(typography::body(name).wrapping(iced::widget::text::Wrapping::None));
+                line = line
+                    .push(space().width(12))
+                    .push(typography::body(name).wrapping(iced::widget::text::Wrapping::None));
             }
-            let entry = Button::new(center_y(line)).width(Fill).height(36).padding(0).clip(true).style(style::item(on)).on_press(on_select(page));
+            let entry = Button::new(center_y(line))
+                .width(Fill)
+                .height(36)
+                .padding(0)
+                .clip(true)
+                .style(style::item(on))
+                .on_press(on_select(page));
             let entry = container(entry).padding([0, 4]);
-            if compact { with_tooltip(entry, name, tooltip::Position::Right) } else { column![entry].into() }
+            if compact {
+                with_tooltip(entry, name, tooltip::Position::Right)
+            } else {
+                column![entry].into()
+            }
         }
     }
 }

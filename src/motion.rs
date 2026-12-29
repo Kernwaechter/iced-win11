@@ -24,7 +24,10 @@ impl Transition {
     }
 
     fn new(value: bool, millis: u64) -> Self {
-        Self { animation: Self::at_rest(value, millis), now: Instant::now() }
+        Self {
+            animation: Self::at_rest(value, millis),
+            now: Instant::now(),
+        }
     }
 
     fn follow(&mut self, target: bool, now: Instant, millis: u64) {
@@ -54,7 +57,12 @@ fn lerp(a: f32, b: f32, t: f32) -> f32 {
 }
 
 fn blend(a: Color, b: Color, t: f32) -> Color {
-    Color { r: lerp(a.r, b.r, t), g: lerp(a.g, b.g, t), b: lerp(a.b, b.b, t), a: lerp(a.a, b.a, t) }
+    Color {
+        r: lerp(a.r, b.r, t),
+        g: lerp(a.g, b.g, t),
+        b: lerp(a.b, b.b, t),
+        a: lerp(a.a, b.a, t),
+    }
 }
 
 fn solid(b: Background) -> Color {
@@ -108,7 +116,9 @@ impl<M> Widget<M, Theme, Renderer> for Switch<'_, M> {
         shell: &mut Shell<'_, M>,
         viewport: &Rectangle,
     ) {
-        self.content.as_widget_mut().update(&mut tree.children[0], event, layout, cursor, renderer, clipboard, shell, viewport);
+        self.content
+            .as_widget_mut()
+            .update(&mut tree.children[0], event, layout, cursor, renderer, clipboard, shell, viewport);
         if let Event::Window(window::Event::RedrawRequested(now)) = event {
             let transition = tree.state.downcast_mut::<Transition>();
             transition.follow(self.on, *now, SWITCH_MS);
@@ -118,10 +128,23 @@ impl<M> Widget<M, Theme, Renderer> for Switch<'_, M> {
         }
     }
     fn mouse_interaction(&self, tree: &Tree, layout: Layout<'_>, cursor: mouse::Cursor, viewport: &Rectangle, renderer: &Renderer) -> mouse::Interaction {
-        self.content.as_widget().mouse_interaction(&tree.children[0], layout, cursor, viewport, renderer)
+        self.content
+            .as_widget()
+            .mouse_interaction(&tree.children[0], layout, cursor, viewport, renderer)
     }
-    fn draw(&self, tree: &Tree, renderer: &mut Renderer, theme: &Theme, style: &renderer::Style, layout: Layout<'_>, cursor: mouse::Cursor, viewport: &Rectangle) {
-        self.content.as_widget().draw(&tree.children[0], renderer, theme, style, layout, cursor, viewport);
+    fn draw(
+        &self,
+        tree: &Tree,
+        renderer: &mut Renderer,
+        theme: &Theme,
+        style: &renderer::Style,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+    ) {
+        self.content
+            .as_widget()
+            .draw(&tree.children[0], renderer, theme, style, layout, cursor, viewport);
         let Some(track) = layout.children().next().map(|l| l.bounds()) else { return };
         let hovered = cursor.is_over(layout.bounds());
         let style_for = |on| {
@@ -150,9 +173,21 @@ impl<M> Widget<M, Theme, Renderer> for Switch<'_, M> {
         );
         let inset = (lerp(off.padding_ratio, on.padding_ratio, t) * track.height).round();
         let diameter = track.height - 2.0 * inset;
-        let knob = Rectangle { x: track.x + inset + (track.width - track.height) * t, y: track.y + inset, width: diameter, height: diameter };
+        let knob = Rectangle {
+            x: track.x + inset + (track.width - track.height) * t,
+            y: track.y + inset,
+            width: diameter,
+            height: diameter,
+        };
         renderer.fill_quad(
-            renderer::Quad { bounds: knob, border: Border { radius: round, ..Border::default() }, ..renderer::Quad::default() },
+            renderer::Quad {
+                bounds: knob,
+                border: Border {
+                    radius: round,
+                    ..Border::default()
+                },
+                ..renderer::Quad::default()
+            },
             blend(solid(off.foreground), solid(on.foreground), t),
         );
     }
@@ -234,18 +269,42 @@ impl<M> Widget<M, Theme, Renderer> for Width<'_, M> {
         }
         if let Some(child) = layout.children().next() {
             let bounds = layout.bounds();
-            self.content.as_widget_mut().update(&mut tree.children[0], event, child, within(cursor, bounds), renderer, clipboard, shell, viewport);
+            self.content.as_widget_mut().update(
+                &mut tree.children[0],
+                event,
+                child,
+                within(cursor, bounds),
+                renderer,
+                clipboard,
+                shell,
+                viewport,
+            );
         }
     }
     fn mouse_interaction(&self, tree: &Tree, layout: Layout<'_>, cursor: mouse::Cursor, viewport: &Rectangle, renderer: &Renderer) -> mouse::Interaction {
         layout.children().next().map_or_else(Default::default, |child| {
-            self.content.as_widget().mouse_interaction(&tree.children[0], child, within(cursor, layout.bounds()), viewport, renderer)
+            self.content
+                .as_widget()
+                .mouse_interaction(&tree.children[0], child, within(cursor, layout.bounds()), viewport, renderer)
         })
     }
-    fn draw(&self, tree: &Tree, renderer: &mut Renderer, theme: &Theme, style: &renderer::Style, layout: Layout<'_>, cursor: mouse::Cursor, viewport: &Rectangle) {
-        let (Some(child), Some(bounds)) = (layout.children().next(), layout.bounds().intersection(viewport)) else { return };
+    fn draw(
+        &self,
+        tree: &Tree,
+        renderer: &mut Renderer,
+        theme: &Theme,
+        style: &renderer::Style,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+    ) {
+        let (Some(child), Some(bounds)) = (layout.children().next(), layout.bounds().intersection(viewport)) else {
+            return;
+        };
         renderer.with_layer(bounds, |r| {
-            self.content.as_widget().draw(&tree.children[0], r, theme, style, child, within(cursor, layout.bounds()), &bounds);
+            self.content
+                .as_widget()
+                .draw(&tree.children[0], r, theme, style, child, within(cursor, layout.bounds()), &bounds);
         });
     }
     fn overlay<'b>(
@@ -257,7 +316,9 @@ impl<M> Widget<M, Theme, Renderer> for Width<'_, M> {
         translation: Vector,
     ) -> Option<overlay::Element<'b, M, Theme, Renderer>> {
         let child = layout.children().next()?;
-        self.content.as_widget_mut().overlay(&mut tree.children[0], child, renderer, viewport, translation)
+        self.content
+            .as_widget_mut()
+            .overlay(&mut tree.children[0], child, renderer, viewport, translation)
     }
 }
 
@@ -328,17 +389,43 @@ impl<M> Widget<M, Theme, Renderer> for Reveal<'_, M> {
             }
         }
         if let (true, Some(child)) = (self.open, layout.children().next()) {
-            self.content.as_widget_mut().update(&mut tree.children[0], event, child, within(cursor, layout.bounds()), renderer, clipboard, shell, viewport);
+            self.content.as_widget_mut().update(
+                &mut tree.children[0],
+                event,
+                child,
+                within(cursor, layout.bounds()),
+                renderer,
+                clipboard,
+                shell,
+                viewport,
+            );
         }
     }
     fn mouse_interaction(&self, tree: &Tree, layout: Layout<'_>, cursor: mouse::Cursor, viewport: &Rectangle, renderer: &Renderer) -> mouse::Interaction {
         layout.children().next().map_or_else(Default::default, |child| {
-            self.content.as_widget().mouse_interaction(&tree.children[0], child, within(cursor, layout.bounds()), viewport, renderer)
+            self.content
+                .as_widget()
+                .mouse_interaction(&tree.children[0], child, within(cursor, layout.bounds()), viewport, renderer)
         })
     }
-    fn draw(&self, tree: &Tree, renderer: &mut Renderer, theme: &Theme, style: &renderer::Style, layout: Layout<'_>, cursor: mouse::Cursor, viewport: &Rectangle) {
-        let (Some(child), Some(bounds)) = (layout.children().next(), layout.bounds().intersection(viewport)) else { return };
-        let paint = |r: &mut Renderer, clip: &Rectangle| self.content.as_widget().draw(&tree.children[0], r, theme, style, child, within(cursor, layout.bounds()), clip);
+    fn draw(
+        &self,
+        tree: &Tree,
+        renderer: &mut Renderer,
+        theme: &Theme,
+        style: &renderer::Style,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+    ) {
+        let (Some(child), Some(bounds)) = (layout.children().next(), layout.bounds().intersection(viewport)) else {
+            return;
+        };
+        let paint = |r: &mut Renderer, clip: &Rectangle| {
+            self.content
+                .as_widget()
+                .draw(&tree.children[0], r, theme, style, child, within(cursor, layout.bounds()), clip)
+        };
         // Fully open no clipping is needed, so the focus frame may stick out
         if tree.state.downcast_ref::<Transition>().running() {
             renderer.with_layer(bounds, |r| paint(r, &bounds));
@@ -355,7 +442,9 @@ impl<M> Widget<M, Theme, Renderer> for Reveal<'_, M> {
         translation: Vector,
     ) -> Option<overlay::Element<'b, M, Theme, Renderer>> {
         let child = layout.children().next().filter(|_| self.open)?;
-        self.content.as_widget_mut().overlay(&mut tree.children[0], child, renderer, viewport, translation)
+        self.content
+            .as_widget_mut()
+            .overlay(&mut tree.children[0], child, renderer, viewport, translation)
     }
 }
 
@@ -381,7 +470,10 @@ impl<M> Widget<M, Theme, Renderer> for Entrance<'_, M> {
         tree::Tag::of::<PageState>()
     }
     fn state(&self) -> tree::State {
-        tree::State::new(PageState { key: self.key, transition: Transition::new(true, ENTRANCE_MS) })
+        tree::State::new(PageState {
+            key: self.key,
+            transition: Transition::new(true, ENTRANCE_MS),
+        })
     }
     fn children(&self) -> Vec<Tree> {
         vec![Tree::new(&self.content)]
@@ -420,12 +512,25 @@ impl<M> Widget<M, Theme, Renderer> for Entrance<'_, M> {
                 shell.request_redraw();
             }
         }
-        self.content.as_widget_mut().update(&mut tree.children[0], event, layout, cursor, renderer, clipboard, shell, viewport);
+        self.content
+            .as_widget_mut()
+            .update(&mut tree.children[0], event, layout, cursor, renderer, clipboard, shell, viewport);
     }
     fn mouse_interaction(&self, tree: &Tree, layout: Layout<'_>, cursor: mouse::Cursor, viewport: &Rectangle, renderer: &Renderer) -> mouse::Interaction {
-        self.content.as_widget().mouse_interaction(&tree.children[0], layout, cursor, viewport, renderer)
+        self.content
+            .as_widget()
+            .mouse_interaction(&tree.children[0], layout, cursor, viewport, renderer)
     }
-    fn draw(&self, tree: &Tree, renderer: &mut Renderer, theme: &Theme, style: &renderer::Style, layout: Layout<'_>, cursor: mouse::Cursor, viewport: &Rectangle) {
+    fn draw(
+        &self,
+        tree: &Tree,
+        renderer: &mut Renderer,
+        theme: &Theme,
+        style: &renderer::Style,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+    ) {
         let state = tree.state.downcast_ref::<PageState>();
         let content = |r: &mut Renderer| self.content.as_widget().draw(&tree.children[0], r, theme, style, layout, cursor, viewport);
         let Some(bounds) = layout.bounds().intersection(viewport).filter(|_| state.transition.running()) else {
@@ -436,7 +541,15 @@ impl<M> Widget<M, Theme, Renderer> for Entrance<'_, M> {
         // iced cannot make a group translucent: a surface in the color behind it fades out instead
         let c = Colors::of(theme);
         let cover = over(c.layer, c.background).scale_alpha(1.0 - t);
-        renderer.with_layer(bounds, |r| r.fill_quad(renderer::Quad { bounds, ..renderer::Quad::default() }, cover));
+        renderer.with_layer(bounds, |r| {
+            r.fill_quad(
+                renderer::Quad {
+                    bounds,
+                    ..renderer::Quad::default()
+                },
+                cover,
+            )
+        });
     }
     fn overlay<'b>(
         &'b mut self,
@@ -446,13 +559,18 @@ impl<M> Widget<M, Theme, Renderer> for Entrance<'_, M> {
         viewport: &Rectangle,
         translation: Vector,
     ) -> Option<overlay::Element<'b, M, Theme, Renderer>> {
-        self.content.as_widget_mut().overlay(&mut tree.children[0], layout, renderer, viewport, translation)
+        self.content
+            .as_widget_mut()
+            .overlay(&mut tree.children[0], layout, renderer, viewport, translation)
     }
 }
 
 /// The opaque color that results from `top` over `bottom`
 fn over(top: Color, bottom: Color) -> Color {
-    Color { a: 1.0, ..blend(bottom, top, top.a) }
+    Color {
+        a: 1.0,
+        ..blend(bottom, top, top.a)
+    }
 }
 
 // ---- Dialog -------------------------------------------------------------------------------------
@@ -480,7 +598,10 @@ impl<M> Widget<M, Theme, Renderer> for Stage<'_, M> {
         tree::Tag::of::<StageState>()
     }
     fn state(&self) -> tree::State {
-        tree::State::new(StageState { transition: Transition::new(self.open, OPEN_MS), was_open: self.open })
+        tree::State::new(StageState {
+            transition: Transition::new(self.open, OPEN_MS),
+            was_open: self.open,
+        })
     }
     fn children(&self) -> Vec<Tree> {
         vec![Tree::new(&self.view), Tree::new(&self.dialog)]
@@ -508,7 +629,9 @@ impl<M> Widget<M, Theme, Renderer> for Stage<'_, M> {
         let mut places = layout.children();
         let (Some(v), Some(d)) = (places.next(), places.next()) else { return };
         if self.open {
-            self.view.as_widget_mut().operate(&mut tree.children[0], v, renderer, &mut WithoutFocus(operation));
+            self.view
+                .as_widget_mut()
+                .operate(&mut tree.children[0], v, renderer, &mut WithoutFocus(operation));
             self.dialog.as_widget_mut().operate(&mut tree.children[1], d, renderer, operation);
         } else {
             self.view.as_widget_mut().operate(&mut tree.children[0], v, renderer, operation);
@@ -535,25 +658,52 @@ impl<M> Widget<M, Theme, Renderer> for Stage<'_, M> {
         let mut places = layout.children();
         let (Some(v), Some(d)) = (places.next(), places.next()) else { return };
         if !self.open {
-            self.view.as_widget_mut().update(&mut tree.children[0], event, v, cursor, renderer, clipboard, shell, viewport);
+            self.view
+                .as_widget_mut()
+                .update(&mut tree.children[0], event, v, cursor, renderer, clipboard, shell, viewport);
             return;
         }
-        self.dialog.as_widget_mut().update(&mut tree.children[1], event, d, cursor, renderer, clipboard, shell, viewport);
+        self.dialog
+            .as_widget_mut()
+            .update(&mut tree.children[1], event, d, cursor, renderer, clipboard, shell, viewport);
         // The view behind only receives what it needs to keep drawing and to release buttons
-        if matches!(event, Event::Window(_) | Event::Mouse(mouse::Event::CursorMoved { .. } | mouse::Event::ButtonReleased(_))) {
-            self.view.as_widget_mut().update(&mut tree.children[0], event, v, mouse::Cursor::Unavailable, renderer, clipboard, shell, viewport);
+        if matches!(
+            event,
+            Event::Window(_) | Event::Mouse(mouse::Event::CursorMoved { .. } | mouse::Event::ButtonReleased(_))
+        ) {
+            self.view.as_widget_mut().update(
+                &mut tree.children[0],
+                event,
+                v,
+                mouse::Cursor::Unavailable,
+                renderer,
+                clipboard,
+                shell,
+                viewport,
+            );
         }
     }
     fn mouse_interaction(&self, tree: &Tree, layout: Layout<'_>, cursor: mouse::Cursor, viewport: &Rectangle, renderer: &Renderer) -> mouse::Interaction {
         let mut places = layout.children();
-        let (Some(v), Some(d)) = (places.next(), places.next()) else { return mouse::Interaction::default() };
+        let (Some(v), Some(d)) = (places.next(), places.next()) else {
+            return mouse::Interaction::default();
+        };
         if self.open {
             self.dialog.as_widget().mouse_interaction(&tree.children[1], d, cursor, viewport, renderer)
         } else {
             self.view.as_widget().mouse_interaction(&tree.children[0], v, cursor, viewport, renderer)
         }
     }
-    fn draw(&self, tree: &Tree, renderer: &mut Renderer, theme: &Theme, style: &renderer::Style, layout: Layout<'_>, cursor: mouse::Cursor, viewport: &Rectangle) {
+    fn draw(
+        &self,
+        tree: &Tree,
+        renderer: &mut Renderer,
+        theme: &Theme,
+        style: &renderer::Style,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+    ) {
         let mut places = layout.children();
         let (Some(v), Some(d)) = (places.next(), places.next()) else { return };
         let behind = if self.open { mouse::Cursor::Unavailable } else { cursor };
@@ -561,31 +711,68 @@ impl<M> Widget<M, Theme, Renderer> for Stage<'_, M> {
 
         let state = tree.state.downcast_ref::<StageState>();
         let t = state.transition.progress();
-        let Some(window) = d.children().next().map(|w| w.bounds()).filter(|_| t > 0.0) else { return };
+        let Some(window) = d.children().next().map(|w| w.bounds()).filter(|_| t > 0.0) else {
+            return;
+        };
         let full = layout.bounds();
         let smoke = Colors::of(theme).smoke;
-        renderer.with_layer(full, |r| r.fill_quad(renderer::Quad { bounds: full, ..renderer::Quad::default() }, smoke.scale_alpha(t)));
+        renderer.with_layer(full, |r| {
+            r.fill_quad(
+                renderer::Quad {
+                    bounds: full,
+                    ..renderer::Quad::default()
+                },
+                smoke.scale_alpha(t),
+            )
+        });
 
         // The window starts a little larger and shrinks to its size
         let middle = window.center();
-        let zoom = Transformation::translate(middle.x, middle.y) * Transformation::scale(1.0 + 0.05 * (1.0 - t)) * Transformation::translate(-middle.x, -middle.y);
+        let zoom =
+            Transformation::translate(middle.x, middle.y) * Transformation::scale(1.0 + 0.05 * (1.0 - t)) * Transformation::translate(-middle.x, -middle.y);
         let look = crate::style::dialog(theme);
         let fill = solid(look.background.unwrap_or(Background::Color(Color::TRANSPARENT)));
         renderer.with_layer(full, |r| {
             r.with_transformation(zoom, |r| {
                 if t < SURFACE {
                     let a = t / SURFACE;
-                    let border = Border { color: look.border.color.scale_alpha(a), ..look.border };
-                    let shadow = Shadow { color: look.shadow.color.scale_alpha(a), ..look.shadow };
-                    r.fill_quad(renderer::Quad { bounds: window, border, shadow, ..renderer::Quad::default() }, fill.scale_alpha(a));
+                    let border = Border {
+                        color: look.border.color.scale_alpha(a),
+                        ..look.border
+                    };
+                    let shadow = Shadow {
+                        color: look.shadow.color.scale_alpha(a),
+                        ..look.shadow
+                    };
+                    r.fill_quad(
+                        renderer::Quad {
+                            bounds: window,
+                            border,
+                            shadow,
+                            ..renderer::Quad::default()
+                        },
+                        fill.scale_alpha(a),
+                    );
                     return;
                 }
                 self.dialog.as_widget().draw(&tree.children[1], r, theme, style, d, cursor, viewport);
                 let rest = 1.0 - (t - SURFACE) / (1.0 - SURFACE);
                 if rest > 0.001 {
                     let inner = window.shrink(1.0);
-                    let round = Border { radius: (style::RADIUS_LARGE - 1.0).into(), ..Border::default() };
-                    r.with_layer(inner, |r| r.fill_quad(renderer::Quad { bounds: inner, border: round, ..renderer::Quad::default() }, fill.scale_alpha(rest)));
+                    let round = Border {
+                        radius: (style::RADIUS_LARGE - 1.0).into(),
+                        ..Border::default()
+                    };
+                    r.with_layer(inner, |r| {
+                        r.fill_quad(
+                            renderer::Quad {
+                                bounds: inner,
+                                border: round,
+                                ..renderer::Quad::default()
+                            },
+                            fill.scale_alpha(rest),
+                        )
+                    });
                 }
             });
         });

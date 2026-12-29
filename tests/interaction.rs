@@ -43,7 +43,10 @@ fn messages(e: Element<'_, M>, clicks: &[&str]) -> Vec<M> {
 
 #[test]
 fn sidebar_reports_the_chosen_page() {
-    assert_eq!(messages(sidebar(false, typography::body("Content").into()), &["Second", "Settings"]), [M::Go(Page::Second), M::Go(Page::Footer)]);
+    assert_eq!(
+        messages(sidebar(false, typography::body("Content").into()), &["Second", "Settings"]),
+        [M::Go(Page::Second), M::Go(Page::Footer)]
+    );
 }
 
 #[test]
@@ -88,7 +91,14 @@ fn fields<'a>() -> Element<'a, M> {
 }
 
 fn sized(e: Element<'_, M>) -> Simulator<'_, M> {
-    Simulator::with_size(Settings { default_font: FONT, ..Settings::default() }, (420.0, 280.0), e)
+    Simulator::with_size(
+        Settings {
+            default_font: FONT,
+            ..Settings::default()
+        },
+        (420.0, 280.0),
+        e,
+    )
 }
 
 /// Center of the pick list: 24 margin + two fields of 32 + two gaps of 12, plus half its height

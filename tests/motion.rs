@@ -28,7 +28,13 @@ fn build<'a>(e: impl Into<Element<'a, M>>, cache: Cache, r: &mut Renderer) -> Ui
 fn frame(ui: &mut Ui<'_>, r: &mut Renderer, t: Instant) -> bool {
     let e = Event::Window(window::Event::RedrawRequested(t));
     let (state, _) = ui.update(&[e], mouse::Cursor::Unavailable, r, &mut clipboard::Null, &mut Vec::new());
-    matches!(state, State::Updated { redraw_request: RedrawRequest::NextFrame, .. })
+    matches!(
+        state,
+        State::Updated {
+            redraw_request: RedrawRequest::NextFrame,
+            ..
+        }
+    )
 }
 
 /// Position of the last focusable element
@@ -52,7 +58,10 @@ fn ms(n: u64) -> Duration {
 }
 
 fn sidebar<'a>(compact: bool) -> Element<'a, M> {
-    Navigation::new(&1u8, |_| M).compact(compact, M).item(Icon::HOME, "Home", 1).content(w::button("Button").on_press(M))
+    Navigation::new(&1u8, |_| M)
+        .compact(compact, M)
+        .item(Icon::HOME, "Home", 1)
+        .content(w::button("Button").on_press(M))
 }
 
 #[test]
@@ -104,7 +113,11 @@ fn toggle_switch_glides_and_comes_to_rest() {
 }
 
 fn expander<'a>(open: bool) -> Element<'a, M> {
-    iced::widget::column![w::expander(Icon::INFO, "More", "", open, M, w::button("Inside").on_press(M)), w::button("Below").on_press(M)].into()
+    iced::widget::column![
+        w::expander(Icon::INFO, "More", "", open, M, w::button("Inside").on_press(M)),
+        w::button("Below").on_press(M)
+    ]
+    .into()
 }
 
 #[test]
@@ -131,7 +144,10 @@ fn expander_slides_open_and_closed() {
             assert!((arrived - closed).abs() < 0.5);
         }
         if system::animations() {
-            assert!(midway > closed + 1.0 && midway < opened.max(closed + 40.0) - 1.0, "midway {midway}, closed {closed}");
+            assert!(
+                midway > closed + 1.0 && midway < opened.max(closed + 40.0) - 1.0,
+                "midway {midway}, closed {closed}"
+            );
         }
     }
 }
@@ -157,7 +173,10 @@ fn a_new_page_makes_an_entrance() {
 
 fn with_dialog<'a>(open: bool) -> Element<'a, M> {
     let view = w::page("Files", w::card(w::button("Delete …").on_press(M)));
-    let buttons = vec![w::dialog_button("Delete", M).style(iced_win11::style::accent_button), w::dialog_button("Cancel", M)];
+    let buttons = vec![
+        w::dialog_button("Delete", M).style(iced_win11::style::accent_button),
+        w::dialog_button("Cancel", M),
+    ];
     w::dialog(view, open, "Delete file?", iced_win11::typography::body("It goes to the Recycle Bin."), buttons)
 }
 
@@ -185,7 +204,12 @@ fn intermediate_frames() {
     let theme = iced_win11::theme(iced_win11::Mode::Light, &iced_win11::Accent::default());
     let colors = iced_win11::Colors::of(&theme);
     let shot = |ui: &mut Ui<'_>, r: &mut Renderer, name: &str| {
-        ui.draw(r, &theme, &iced::advanced::renderer::Style { text_color: colors.text }, mouse::Cursor::Unavailable);
+        ui.draw(
+            r,
+            &theme,
+            &iced::advanced::renderer::Style { text_color: colors.text },
+            mouse::Cursor::Unavailable,
+        );
         let bytes = r.screenshot(Size::new(600, 400), 1.0, colors.background);
         std::fs::write(format!("{}/{name}.rgba", env!("CARGO_TARGET_TMPDIR")), bytes).expect("write");
     };

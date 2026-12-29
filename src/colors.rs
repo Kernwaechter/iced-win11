@@ -83,7 +83,11 @@ fn contrast(a: Color, b: Color) -> f32 {
 
 /// Black or white, whichever reads better on `fill`. White is preferred as long as it stays readable.
 fn text_on(fill: Color) -> Color {
-    if contrast(fill, Color::WHITE) >= 4.5 || luminance(fill) < 0.18 { Color::WHITE } else { Color::BLACK }
+    if contrast(fill, Color::WHITE) >= 4.5 || luminance(fill) < 0.18 {
+        Color::WHITE
+    } else {
+        Color::BLACK
+    }
 }
 
 /// All colors the styles need. The names of the WinUI resources are given.
@@ -172,7 +176,11 @@ impl Colors {
     /// its brightness and primary color are taken over.
     pub fn of(theme: &Theme) -> Self {
         let p = theme.extended_palette();
-        if p.is_dark { Self::dark(p.primary.base.color, p.primary.strong.color) } else { Self::light(p.primary.base.color, p.primary.strong.color) }
+        if p.is_dark {
+            Self::dark(p.primary.base.color, p.primary.strong.color)
+        } else {
+            Self::light(p.primary.base.color, p.primary.strong.color)
+        }
     }
 
     fn light(accent: Color, accent_text: Color) -> Self {
@@ -267,15 +275,31 @@ impl Colors {
 /// An iced theme in the colors of Windows 11. Widgets without a style of their own match it in color too.
 pub fn theme(mode: Mode, accent: &Accent) -> Theme {
     let c = Colors::new(mode, accent);
-    let palette = Palette { background: c.background, text: c.text, primary: c.accent, success: c.success, warning: c.caution, danger: c.critical };
+    let palette = Palette {
+        background: c.background,
+        text: c.text,
+        primary: c.accent,
+        success: c.success,
+        warning: c.caution,
+        danger: c.critical,
+    };
     let name = if c.dark { "Windows 11 Dark" } else { "Windows 11 Light" };
     Theme::custom_with_fn(name, palette, move |p| {
         let mut e = Extended::generate(p);
         e.is_dark = c.dark;
-        e.background.base = Pair { color: c.background, text: c.text };
+        e.background.base = Pair {
+            color: c.background,
+            text: c.text,
+        };
         // `Colors::of` reads these two back
-        e.primary.base = Pair { color: c.accent, text: c.on_accent };
-        e.primary.strong = Pair { color: c.accent_text, text: c.on_accent };
+        e.primary.base = Pair {
+            color: c.accent,
+            text: c.on_accent,
+        };
+        e.primary.strong = Pair {
+            color: c.accent_text,
+            text: c.on_accent,
+        };
         e
     })
 }
@@ -298,7 +322,11 @@ mod tests {
         for base in [0x0078D4, 0xE81123, 0xFFB900, 0x107C10, 0x000000, 0xFFFFFF, 0x767676, 0x8E8CD8] {
             for mode in [Mode::Light, Mode::Dark] {
                 let c = Colors::new(mode, &Accent::from_color(f(base, 0xFF)));
-                assert!(contrast(c.accent, c.on_accent) >= 4.5, "{base:06X} {mode:?}: {}", contrast(c.accent, c.on_accent));
+                assert!(
+                    contrast(c.accent, c.on_accent) >= 4.5,
+                    "{base:06X} {mode:?}: {}",
+                    contrast(c.accent, c.on_accent)
+                );
             }
         }
     }

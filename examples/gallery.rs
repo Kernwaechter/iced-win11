@@ -93,7 +93,13 @@ impl Gallery {
             switch: true,
             radio: 1,
             slider: 40.0,
-            appearance: if has("--dark") { Appearance::Dark } else if has("--light") { Appearance::Light } else { Appearance::System },
+            appearance: if has("--dark") {
+                Appearance::Dark
+            } else if has("--light") {
+                Appearance::Light
+            } else {
+                Appearance::System
+            },
             system: system::mode(),
             accent: std::env::args().find_map(|a| a.strip_prefix("--accent=")?.parse().ok()),
             expanded: true,
@@ -103,7 +109,9 @@ impl Gallery {
         };
         // For screenshots: `--focus=3` presses Tab three times
         let steps = std::env::args().find_map(|a| a.strip_prefix("--focus=")?.parse().ok()).unwrap_or(0);
-        let task = (0..steps).fold(mica::set(app.mica, app.theme()), |t: Task<Message>, _| t.chain(keyboard::navigate(Action::Next)));
+        let task = (0..steps).fold(mica::set(app.mica, app.theme()), |t: Task<Message>, _| {
+            t.chain(keyboard::navigate(Action::Next))
+        });
         (app, task)
     }
 
@@ -175,12 +183,24 @@ impl Gallery {
             self.dialog,
             "Delete file?",
             typography::body("The file will be moved to the Recycle Bin. You can restore it from there."),
-            vec![w::dialog_button("Delete", Message::Dialog(false)).style(style::accent_button), w::dialog_button("Cancel", Message::Dialog(false))],
+            vec![
+                w::dialog_button("Delete", Message::Dialog(false)).style(style::accent_button),
+                w::dialog_button("Cancel", Message::Dialog(false)),
+            ],
         )
     }
 
     fn home(&self) -> Element<'_, Message> {
-        let tile = |i: Icon, title, text| w::card(column![i.size(24.0).style(style::text_accent), typography::body_strong(title), typography::caption(text).style(style::text_secondary)].spacing(8));
+        let tile = |i: Icon, title, text| {
+            w::card(
+                column![
+                    i.size(24.0).style(style::text_accent),
+                    typography::body_strong(title),
+                    typography::caption(text).style(style::text_secondary)
+                ]
+                .spacing(8),
+            )
+        };
         w::page(
             "Home",
             column![
@@ -237,31 +257,31 @@ impl Gallery {
                     .spacing(12)
                 ),
                 w::section("Selection"),
-                w::card(
-                    row![
-                        column![
-                            w::checkbox("Notify me", self.checkbox).on_toggle(Message::Checkbox),
-                            w::checkbox("Unchecked", false).on_toggle(Message::Checkbox),
-                            w::checkbox("Disabled", true),
-                        ]
-                        .spacing(12)
-                        .width(Fill),
-                        column![
-                            w::radio("Daily", 1, Some(self.radio), Message::Radio),
-                            w::radio("Weekly", 2, Some(self.radio), Message::Radio),
-                            w::radio("Never", 3, Some(self.radio), Message::Radio),
-                        ]
-                        .spacing(12)
-                        .width(Fill),
-                        column![
-                            w::toggle_switch(self.switch).label(if self.switch { "On" } else { "Off" }).on_toggle(Message::Switch),
-                            w::toggle_switch(false).label("Off").on_toggle(Message::Switch),
-                            w::toggle_switch(true).label("Disabled"),
-                        ]
-                        .spacing(12)
-                        .width(Fill),
+                w::card(row![
+                    column![
+                        w::checkbox("Notify me", self.checkbox).on_toggle(Message::Checkbox),
+                        w::checkbox("Unchecked", false).on_toggle(Message::Checkbox),
+                        w::checkbox("Disabled", true),
                     ]
-                ),
+                    .spacing(12)
+                    .width(Fill),
+                    column![
+                        w::radio("Daily", 1, Some(self.radio), Message::Radio),
+                        w::radio("Weekly", 2, Some(self.radio), Message::Radio),
+                        w::radio("Never", 3, Some(self.radio), Message::Radio),
+                    ]
+                    .spacing(12)
+                    .width(Fill),
+                    column![
+                        w::toggle_switch(self.switch)
+                            .label(if self.switch { "On" } else { "Off" })
+                            .on_toggle(Message::Switch),
+                        w::toggle_switch(false).label("Off").on_toggle(Message::Switch),
+                        w::toggle_switch(true).label("Disabled"),
+                    ]
+                    .spacing(12)
+                    .width(Fill),
+                ]),
                 w::section("Slider and progress"),
                 w::card(column![w::slider(0.0..=100.0, self.slider, Message::Slider), w::progress_bar(self.slider / 100.0)].spacing(16)),
             ]
@@ -286,18 +306,32 @@ impl Gallery {
 
     fn icons(&self) -> Element<'_, Message> {
         let tile = |(name, i): &(&'static str, Icon)| {
-            container(column![i.size(24.0), typography::caption(*name).style(style::text_secondary)].spacing(10).align_x(iced::Center)).padding([14, 4]).center_x(150).style(style::card)
+            container(
+                column![i.size(24.0), typography::caption(*name).style(style::text_secondary)]
+                    .spacing(10)
+                    .align_x(iced::Center),
+            )
+            .padding([14, 4])
+            .center_x(150)
+            .style(style::card)
         };
-        w::page("Icons", iced::widget::Row::with_children(Icon::ALL.iter().map(|i| tile(i).into())).spacing(8).wrap())
+        w::page(
+            "Icons",
+            iced::widget::Row::with_children(Icon::ALL.iter().map(|i| tile(i).into())).spacing(8).wrap(),
+        )
     }
 
     fn settings(&self) -> Element<'_, Message> {
         let swatch = |c: Color| {
-            let button = iced::widget::button(space()).width(32).height(32).on_press(Message::Accent(Some(c))).style(move |_: &Theme, _| iced::widget::button::Style {
-                background: Some(c.into()),
-                border: iced::border::rounded(4),
-                ..Default::default()
-            });
+            let button = iced::widget::button(space())
+                .width(32)
+                .height(32)
+                .on_press(Message::Accent(Some(c)))
+                .style(move |_: &Theme, _| iced::widget::button::Style {
+                    background: Some(c.into()),
+                    border: iced::border::rounded(4),
+                    ..Default::default()
+                });
             keyboard::focusable(button, Some(Message::Accent(Some(c))))
         };
         w::page(
@@ -308,12 +342,21 @@ impl Gallery {
                     Icon::COLOR,
                     "App theme",
                     "Which theme to display",
-                    w::pick_list([Appearance::System, Appearance::Light, Appearance::Dark], Some(self.appearance), Message::Appearance).width(180),
+                    w::pick_list(
+                        [Appearance::System, Appearance::Light, Appearance::Dark],
+                        Some(self.appearance),
+                        Message::Appearance
+                    )
+                    .width(180),
                 ),
                 w::setting(
                     Icon::COLOR,
                     "Mica",
-                    if mica::is_available() { "The window background takes on the color of your wallpaper" } else { "Not available on this PC or in this session" },
+                    if mica::is_available() {
+                        "The window background takes on the color of your wallpaper"
+                    } else {
+                        "Not available on this PC or in this session"
+                    },
                     w::toggle_switch(self.mica).on_toggle_maybe(mica::is_available().then_some(Message::Mica)),
                 ),
                 w::expander(
@@ -333,8 +376,18 @@ impl Gallery {
                     .spacing(8),
                 ),
                 w::section("Behavior"),
-                w::setting(Icon::HISTORY, "Keep running in the background", "The app stays in the notification area when closed", w::toggle_switch(self.switch).on_toggle(Message::Switch)),
-                w::setting(Icon::INFO, "Version", "", typography::body(env!("CARGO_PKG_VERSION")).style(style::text_secondary)),
+                w::setting(
+                    Icon::HISTORY,
+                    "Keep running in the background",
+                    "The app stays in the notification area when closed",
+                    w::toggle_switch(self.switch).on_toggle(Message::Switch)
+                ),
+                w::setting(
+                    Icon::INFO,
+                    "Version",
+                    "",
+                    typography::body(env!("CARGO_PKG_VERSION")).style(style::text_secondary)
+                ),
             ]
             .spacing(4),
         )

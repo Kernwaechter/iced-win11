@@ -40,7 +40,15 @@ pub struct Button<'a, M> {
 impl<'a, M: Clone + 'a> Button<'a, M> {
     /// A button around any content
     pub fn new(content: impl Into<Element<'a, M>>) -> Self {
-        Self { content: content.into(), message: None, style: Box::new(style::button), width: None, height: None, padding: [6, 12].into(), clip: false }
+        Self {
+            content: content.into(),
+            message: None,
+            style: Box::new(style::button),
+            width: None,
+            height: None,
+            padding: [6, 12].into(),
+            clip: false,
+        }
     }
     /// The message sent when the button is used. Without one the button is disabled.
     pub fn on_press(mut self, message: M) -> Self {
@@ -82,7 +90,11 @@ impl<'a, M: Clone + 'a> Button<'a, M> {
 impl<'a, M: Clone + 'a> From<Button<'a, M>> for Element<'a, M> {
     fn from(b: Button<'a, M>) -> Self {
         let style = b.style;
-        let mut inner = iced::widget::button(b.content).padding(b.padding).clip(b.clip).style(move |t, s| style(t, s)).on_press_maybe(b.message.clone());
+        let mut inner = iced::widget::button(b.content)
+            .padding(b.padding)
+            .clip(b.clip)
+            .style(move |t, s| style(t, s))
+            .on_press_maybe(b.message.clone());
         if let Some(w) = b.width {
             inner = inner.width(w);
         }
@@ -110,26 +122,43 @@ pub fn button_with_icon<'a, M: Clone + 'a>(icon: Icon, label: impl text::IntoFra
 
 /// A square button showing only an icon, with a tooltip
 pub fn icon_button<'a, M: Clone + 'a>(icon: Icon, tooltip: &'a str, message: Option<M>) -> Element<'a, M> {
-    let b = Button::new(center(icon.text())).width(HEIGHT).height(HEIGHT).padding(0).style(style::subtle_button).on_press_maybe(message);
+    let b = Button::new(center(icon.text()))
+        .width(HEIGHT)
+        .height(HEIGHT)
+        .padding(0)
+        .style(style::subtle_button)
+        .on_press_maybe(message);
     with_tooltip(b, tooltip, iced::widget::tooltip::Position::Bottom)
 }
 
 /// Shows a short hint while the mouse is over `content`
 pub fn with_tooltip<'a, M: 'a>(content: impl Into<Element<'a, M>>, hint: &'a str, position: iced::widget::tooltip::Position) -> Element<'a, M> {
-    iced::widget::tooltip(content, container(typography::caption(hint)).padding([6, 8]).style(style::tooltip), position).gap(4).into()
+    iced::widget::tooltip(content, container(typography::caption(hint)).padding([6, 8]).style(style::tooltip), position)
+        .gap(4)
+        .into()
 }
 
 // ---- Input --------------------------------------------------------------------------------------
 
 /// A single-line text field. Without `.on_input(…)` it is disabled.
 pub fn text_field<'a, M: Clone + 'a>(placeholder: &str, value: &str) -> iced::widget::TextInput<'a, M> {
-    iced::widget::text_input(placeholder, value).size(14).line_height(LINE).padding([6, 11]).style(style::text_input)
+    iced::widget::text_input(placeholder, value)
+        .size(14)
+        .line_height(LINE)
+        .padding([6, 11])
+        .style(style::text_input)
 }
 
 /// A search field with a magnifier
 pub fn search_field<'a, M: Clone + 'a>(placeholder: &str, value: &str) -> iced::widget::TextInput<'a, M> {
     use iced::widget::text_input::{Icon as Glyph, Side};
-    text_field(placeholder, value).icon(Glyph { font: ICON_FONT, code_point: Icon::SEARCH.0, size: Some(Pixels(14.0)), spacing: 10.0, side: Side::Right })
+    text_field(placeholder, value).icon(Glyph {
+        font: ICON_FONT,
+        code_point: Icon::SEARCH.0,
+        size: Some(Pixels(14.0)),
+        spacing: 10.0,
+        side: Side::Right,
+    })
 }
 
 /// A checkbox or toggle switch: it knows its state and reports the opposite, by mouse or space bar
@@ -178,7 +207,12 @@ macro_rules! toggling {
 }
 
 toggling!(Checkbox, Checkbox, |inner, _, _| inner, "A checkbox, see [`checkbox`]");
-toggling!(ToggleSwitch, Toggler, |content, on, enabled| Element::new(Switch { content, on, enabled }), "A toggle switch (on/off), see [`toggle_switch`]");
+toggling!(
+    ToggleSwitch,
+    Toggler,
+    |content, on, enabled| Element::new(Switch { content, on, enabled }),
+    "A toggle switch (on/off), see [`toggle_switch`]"
+);
 
 /// A checkbox with a label. Without `.on_toggle(…)` it is disabled.
 pub fn checkbox<'a, M: 'a>(label: impl text::IntoFragment<'a>, on: bool) -> Checkbox<'a, M> {
@@ -188,14 +222,29 @@ pub fn checkbox<'a, M: 'a>(label: impl text::IntoFragment<'a>, on: bool) -> Chec
         .spacing(8)
         .text_size(14)
         .text_line_height(LINE)
-        .icon(iced::widget::checkbox::Icon { font: ICON_FONT, code_point: Icon::CHECK.0, size: Some(Pixels(12.0)), line_height: text::LineHeight::Relative(1.0), shaping: text::Shaping::Basic })
+        .icon(iced::widget::checkbox::Icon {
+            font: ICON_FONT,
+            code_point: Icon::CHECK.0,
+            size: Some(Pixels(12.0)),
+            line_height: text::LineHeight::Relative(1.0),
+            shaping: text::Shaping::Basic,
+        })
         .style(style::checkbox);
     Checkbox { inner, on, message: None }
 }
 
 /// A toggle switch as found on the right of a settings row. Without `.on_toggle(…)` it is disabled.
 pub fn toggle_switch<'a, M: 'a>(on: bool) -> ToggleSwitch<'a, M> {
-    ToggleSwitch { inner: iced::widget::toggler(on).size(20).text_size(14).text_line_height(LINE).spacing(12).style(label_only), on, message: None }
+    ToggleSwitch {
+        inner: iced::widget::toggler(on)
+            .size(20)
+            .text_size(14)
+            .text_line_height(LINE)
+            .spacing(12)
+            .style(label_only),
+        on,
+        message: None,
+    }
 }
 
 /// [`Switch`] draws track and knob itself so they can glide; only the label of the `toggler` stays visible
@@ -211,8 +260,16 @@ fn label_only(theme: &Theme, status: iced::widget::toggler::Status) -> iced::wid
 pub fn radio<'a, V: Eq + Copy + 'a, M: Clone + 'a>(label: impl Into<String>, value: V, selected: Option<V>, on_select: impl FnOnce(V) -> M) -> Element<'a, M> {
     let message = on_select(value);
     let m = message.clone();
-    let dot = iced::widget::radio(label, value, selected, move |_| m).size(20).spacing(8).text_size(14).text_line_height(LINE).style(style::radio);
-    Focus::wrap(dot, Some(Box::new(move |k: &Key, repeated| (!repeated && keyboard::is_space(k)).then(|| message.clone()))))
+    let dot = iced::widget::radio(label, value, selected, move |_| m)
+        .size(20)
+        .spacing(8)
+        .text_size(14)
+        .text_line_height(LINE)
+        .style(style::radio);
+    Focus::wrap(
+        dot,
+        Some(Box::new(move |k: &Key, repeated| (!repeated && keyboard::is_space(k)).then(|| message.clone()))),
+    )
 }
 
 /// A slider, see [`slider`]
@@ -228,7 +285,12 @@ pub fn slider<'a, T, M>(range: RangeInclusive<T>, value: T, on_change: impl Fn(T
 where
     T: Copy + From<u8> + PartialOrd,
 {
-    Slider { range, value, on_change: Rc::new(on_change), step: T::from(1) }
+    Slider {
+        range,
+        value,
+        on_change: Rc::new(on_change),
+        step: T::from(1),
+    }
 }
 
 impl<T, M> Slider<'_, T, M> {
@@ -247,7 +309,10 @@ where
     fn from(s: Slider<'a, T, M>) -> Self {
         let (low, high, value, step): (f64, f64, f64, f64) = ((*s.range.start()).into(), (*s.range.end()).into(), s.value.into(), s.step.into());
         let (f, g) = (s.on_change.clone(), s.on_change);
-        let inner = iced::widget::slider(s.range, s.value, move |v| f(v)).step(s.step).height(20).style(style::slider);
+        let inner = iced::widget::slider(s.range, s.value, move |v| f(v))
+            .step(s.step)
+            .height(20)
+            .style(style::slider);
         let key = move |k: &Key, _repeated: bool| {
             let Key::Named(k) = k else { return None };
             let next = match k {
@@ -275,7 +340,12 @@ pub struct PickList<'a, T, M> {
 
 /// A drop-down list (ComboBox). With the focus on it, arrow keys, home and end choose an entry without opening the list.
 pub fn pick_list<'a, T: Clone, M>(options: impl Borrow<[T]>, selected: Option<T>, on_select: impl Fn(T) -> M + 'a) -> PickList<'a, T, M> {
-    PickList { options: options.borrow().to_vec(), selected, on_select: Rc::new(on_select), width: None }
+    PickList {
+        options: options.borrow().to_vec(),
+        selected,
+        on_select: Rc::new(on_select),
+        width: None,
+    }
 }
 
 impl<T, M> PickList<'_, T, M> {
@@ -347,27 +417,49 @@ pub fn divider<'a, M: 'a>() -> Element<'a, M> {
 /// A scrollable area with a thin scrollbar
 pub fn scroll_area<'a, M: 'a>(content: impl Into<Element<'a, M>>) -> iced::widget::Scrollable<'a, M> {
     use iced::widget::scrollable::{Direction, Scrollbar};
-    iced::widget::scrollable(content).direction(Direction::Vertical(Scrollbar::new().width(6).scroller_width(6).margin(3))).style(style::scrollable)
+    iced::widget::scrollable(content)
+        .direction(Direction::Vertical(Scrollbar::new().width(6).scroller_width(6).margin(3)))
+        .style(style::scrollable)
 }
 
 /// A whole page: a large heading with the scrollable content below, at most 1000 points wide
 pub fn page<'a, M: 'a>(title: impl text::IntoFragment<'a>, content: impl Into<Element<'a, M>>) -> Element<'a, M> {
-    let margin = Padding { top: 0.0, right: 36.0, bottom: 36.0, left: 36.0 };
+    let margin = Padding {
+        top: 0.0,
+        right: 36.0,
+        bottom: 36.0,
+        left: 36.0,
+    };
     let title = title.into_fragment();
     // The entrance animation recognizes a new page by its title
     let mut h = DefaultHasher::new();
     title.hash(&mut h);
     let key = h.finish();
     let content = column![
-        container(container(typography::title(title)).max_width(1000).width(Fill)).padding(Padding { top: 28.0, right: 36.0, bottom: 16.0, left: 36.0 }).center_x(Fill),
-        scroll_area(container(container(content).max_width(1000).width(Fill)).padding(margin).center_x(Fill)).width(Fill).height(Fill),
+        container(container(typography::title(title)).max_width(1000).width(Fill))
+            .padding(Padding {
+                top: 28.0,
+                right: 36.0,
+                bottom: 16.0,
+                left: 36.0
+            })
+            .center_x(Fill),
+        scroll_area(container(container(content).max_width(1000).width(Fill)).padding(margin).center_x(Fill))
+            .width(Fill)
+            .height(Fill),
     ];
     Element::new(Entrance { content: content.into(), key })
 }
 
 /// A subheading above a group of cards
 pub fn section<'a, M: 'a>(title: impl text::IntoFragment<'a>) -> Element<'a, M> {
-    container(typography::body_strong(title)).padding(Padding { top: 16.0, bottom: 4.0, ..Padding::ZERO }).into()
+    container(typography::body_strong(title))
+        .padding(Padding {
+            top: 16.0,
+            bottom: 4.0,
+            ..Padding::ZERO
+        })
+        .into()
 }
 
 fn header_row<'a, M: 'a>(icon: Icon, title: &'a str, description: &'a str, trailing: Element<'a, M>) -> Element<'a, M> {
@@ -381,17 +473,34 @@ fn header_row<'a, M: 'a>(icon: Icon, title: &'a str, description: &'a str, trail
 /// A settings row: icon, title and description on the left, the control on the right
 pub fn setting<'a, M: 'a>(icon: Icon, title: &'a str, description: &'a str, control: impl Into<Element<'a, M>>) -> Element<'a, M> {
     container(container(header_row(icon, title, description, control.into())).center_y(Length::Shrink))
-        .padding(Padding { top: 14.0, right: 16.0, bottom: 14.0, left: 20.0 })
+        .padding(Padding {
+            top: 14.0,
+            right: 16.0,
+            bottom: 14.0,
+            left: 20.0,
+        })
         .width(Fill)
         .style(style::card)
         .into()
 }
 
 /// An expander. Whether it is open is up to the application.
-pub fn expander<'a, M: Clone + 'a>(icon: Icon, title: &'a str, description: &'a str, open: bool, on_toggle: M, content: impl Into<Element<'a, M>>) -> Element<'a, M> {
+pub fn expander<'a, M: Clone + 'a>(
+    icon: Icon,
+    title: &'a str,
+    description: &'a str,
+    open: bool,
+    on_toggle: M,
+    content: impl Into<Element<'a, M>>,
+) -> Element<'a, M> {
     let chevron = if open { Icon::CHEVRON_UP } else { Icon::CHEVRON_DOWN };
     let header = Button::new(header_row(icon, title, description, chevron.size(12.0).into()))
-        .padding(Padding { top: 14.0, right: 20.0, bottom: 14.0, left: 20.0 })
+        .padding(Padding {
+            top: 14.0,
+            right: 20.0,
+            bottom: 14.0,
+            left: 20.0,
+        })
         .width(Fill)
         .style(move |t: &Theme, s| {
             let mut st = style::clickable_card(t, s);
@@ -401,7 +510,15 @@ pub fn expander<'a, M: Clone + 'a>(icon: Icon, title: &'a str, description: &'a 
             st
         })
         .on_press(on_toggle);
-    let content = container(content).padding(Padding { top: 16.0, right: 20.0, bottom: 16.0, left: 60.0 }).width(Fill).style(style::card_secondary);
+    let content = container(content)
+        .padding(Padding {
+            top: 16.0,
+            right: 20.0,
+            bottom: 16.0,
+            left: 60.0,
+        })
+        .width(Fill)
+        .style(style::card_secondary);
     column![header, Element::new(Reveal { content: content.into(), open })].into()
 }
 
@@ -419,7 +536,12 @@ pub enum Severity {
 }
 
 /// A message across the full width (InfoBar). With `on_close` it gets a close button.
-pub fn info_bar<'a, M: Clone + 'a>(severity: Severity, title: impl text::IntoFragment<'a>, message: impl text::IntoFragment<'a>, on_close: Option<M>) -> Element<'a, M> {
+pub fn info_bar<'a, M: Clone + 'a>(
+    severity: Severity,
+    title: impl text::IntoFragment<'a>,
+    message: impl text::IntoFragment<'a>,
+    on_close: Option<M>,
+) -> Element<'a, M> {
     // All four have a filled circle underneath the sign
     let sign = match severity {
         Severity::Info => "\u{F13F}",
@@ -441,12 +563,26 @@ pub fn info_bar<'a, M: Clone + 'a>(severity: Severity, title: impl text::IntoFra
         glyph("\u{F136}").style(move |t: &Theme| iced::widget::text::Style { color: Some(colors(t).1) }),
         glyph(sign).style(move |t: &Theme| {
             let (c, _, _) = colors(t);
-            iced::widget::text::Style { color: Some(if c.dark { Color::BLACK } else { Color::WHITE }) }
+            iced::widget::text::Style {
+                color: Some(if c.dark { Color::BLACK } else { Color::WHITE }),
+            }
         }),
     ];
-    let mut line = row![container(icon).padding([2, 0]), typography::body_strong(title), typography::body(message).width(Fill)].spacing(12);
+    let mut line = row![
+        container(icon).padding([2, 0]),
+        typography::body_strong(title),
+        typography::body(message).width(Fill)
+    ]
+    .spacing(12);
     if let Some(m) = on_close {
-        line = line.push(Button::new(center(Icon::CLOSE.size(12.0))).width(20).height(20).padding(0).style(style::subtle_button).on_press(m));
+        line = line.push(
+            Button::new(center(Icon::CLOSE.size(12.0)))
+                .width(20)
+                .height(20)
+                .padding(0)
+                .style(style::subtle_button)
+                .on_press(m),
+        );
     }
     container(line)
         .padding([13, 16])
@@ -455,7 +591,11 @@ pub fn info_bar<'a, M: Clone + 'a>(severity: Severity, title: impl text::IntoFra
             let (c, _, fill) = colors(t);
             iced::widget::container::Style {
                 background: Some(Background::Color(fill)),
-                border: Border { color: c.card_stroke, width: 1.0, radius: style::RADIUS.into() },
+                border: Border {
+                    color: c.card_stroke,
+                    width: 1.0,
+                    radius: style::RADIUS.into(),
+                },
                 text_color: Some(c.text),
                 ..Default::default()
             }
@@ -469,7 +609,13 @@ pub fn info_bar<'a, M: Clone + 'a>(severity: Severity, title: impl text::IntoFra
 /// still shows what the application passes in.
 ///
 /// `buttons` sit side by side at the bottom and share the width; the most important one belongs on the left.
-pub fn dialog<'a, M: Clone + 'a>(view: impl Into<Element<'a, M>>, open: bool, title: &'a str, content: impl Into<Element<'a, M>>, buttons: Vec<Button<'a, M>>) -> Element<'a, M> {
+pub fn dialog<'a, M: Clone + 'a>(
+    view: impl Into<Element<'a, M>>,
+    open: bool,
+    title: &'a str,
+    content: impl Into<Element<'a, M>>,
+    buttons: Vec<Button<'a, M>>,
+) -> Element<'a, M> {
     let single = buttons.len() == 1;
     let mut bar = row![].spacing(8);
     if single {
@@ -480,12 +626,22 @@ pub fn dialog<'a, M: Clone + 'a>(view: impl Into<Element<'a, M>>, open: bool, ti
     }
     let footer = container(bar).padding(24).width(Fill).style(|t: &Theme| iced::widget::container::Style {
         background: Some(Colors::of(t).background.into()),
-        border: Border { radius: iced::border::bottom(style::RADIUS_LARGE - 1.0), ..Border::default() },
+        border: Border {
+            radius: iced::border::bottom(style::RADIUS_LARGE - 1.0),
+            ..Border::default()
+        },
         ..Default::default()
     });
-    let window = container(column![column![typography::subtitle(title), content.into()].spacing(12).padding(24), footer]).width(448).padding(1).style(style::dialog);
+    let window = container(column![column![typography::subtitle(title), content.into()].spacing(12).padding(24), footer])
+        .width(448)
+        .padding(1)
+        .style(style::dialog);
     let dialog = mouse_area(center(opaque(window))).into();
-    Element::new(Stage { view: view.into(), dialog, open })
+    Element::new(Stage {
+        view: view.into(),
+        dialog,
+        open,
+    })
 }
 
 /// A button for [`dialog`] and other button bars, whose label stays centered even at full width

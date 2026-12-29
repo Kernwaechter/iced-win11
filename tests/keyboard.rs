@@ -58,7 +58,9 @@ impl<'a> Ui<'a> {
 
     fn event(&mut self, e: Event) -> Vec<M> {
         let mut messages = Vec::new();
-        let _ = self.ui.update(&[e], mouse::Cursor::Unavailable, &mut self.renderer, &mut clipboard::Null, &mut messages);
+        let _ = self
+            .ui
+            .update(&[e], mouse::Cursor::Unavailable, &mut self.renderer, &mut clipboard::Null, &mut messages);
         messages
     }
 
@@ -140,7 +142,10 @@ fn checkbox_switch_and_radio() {
 
 #[test]
 fn slider_and_pick_list_with_arrow_keys() {
-    let mut ui = Ui::new(column![w::slider(0.0f32..=100.0, 40.0, M::Slider).step(5.0f32), w::pick_list(["One", "Two", "Three"], Some("Two"), M::Pick)]);
+    let mut ui = Ui::new(column![
+        w::slider(0.0f32..=100.0, 40.0, M::Slider).step(5.0f32),
+        w::pick_list(["One", "Two", "Three"], Some("Two"), M::Pick)
+    ]);
     ui.tab();
     assert_eq!(ui.key(ArrowRight), [M::Slider(45.0)]);
     assert_eq!(ui.key(End), [M::Slider(100.0)]);
@@ -151,7 +156,10 @@ fn slider_and_pick_list_with_arrow_keys() {
 
 #[test]
 fn sidebar_can_be_reached() {
-    let nav = Navigation::new(&1u8, M::Go).item(Icon::HOME, "Home", 1).item(Icon::FOLDER, "Second", 2).content(typography::body("Content"));
+    let nav = Navigation::new(&1u8, M::Go)
+        .item(Icon::HOME, "Home", 1)
+        .item(Icon::FOLDER, "Second", 2)
+        .content(typography::body("Content"));
     let mut ui = Ui::new(nav);
     ui.tab();
     ui.tab();
@@ -165,7 +173,10 @@ fn dialog_keeps_the_focus() {
     for _ in 0..4 {
         ui.tab();
         let reported = ui.key(Enter);
-        assert!(reported.is_empty() || reported == [M::C], "a button behind the dialog was activated: {reported:?}");
+        assert!(
+            reported.is_empty() || reported == [M::C],
+            "a button behind the dialog was activated: {reported:?}"
+        );
     }
     ui.tab();
     let mut all = ui.key(Enter);
@@ -199,7 +210,11 @@ fn custom_elements_can_be_made_focusable() {
 fn tab_leaves_a_text_field_too() {
     let mut ui = Ui::new(column![w::text_field("Name", "").on_input(|_| M::B), w::button("A").on_press(M::A)]);
     ui.tab();
-    assert_eq!(ui.key_with(Key::Character("x".into()), false), [], "without text in the event the field writes nothing");
+    assert_eq!(
+        ui.key_with(Key::Character("x".into()), false),
+        [],
+        "without text in the event the field writes nothing"
+    );
     ui.tab();
     assert_eq!(ui.key(Enter), [M::A]);
 }

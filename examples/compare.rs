@@ -32,7 +32,14 @@ fn plain() -> bool {
 }
 
 fn new() -> (App, Task<Message>) {
-    let app = App { plain: plain(), name: "Photos 2026".into(), target: TARGETS[0], daily: true, notify: true, count: 40.0 };
+    let app = App {
+        plain: plain(),
+        name: "Photos 2026".into(),
+        target: TARGETS[0],
+        daily: true,
+        notify: true,
+        count: 40.0,
+    };
     let task = if app.plain { Task::none() } else { system::style_window(app_theme(&app)) };
     (app, task)
 }
@@ -61,7 +68,11 @@ fn view(a: &App) -> Element<'_, Message> {
             checkbox(a.daily).label("Run daily").on_toggle(Message::Daily),
             toggler(a.notify).label("Notify me").on_toggle(Message::Notify),
             slider(0.0..=100.0, a.count, Message::Count),
-            row![button("Create").on_press(Message::Nothing), button("Cancel").style(button::secondary).on_press(Message::Nothing)].spacing(8),
+            row![
+                button("Create").on_press(Message::Nothing),
+                button("Cancel").style(button::secondary).on_press(Message::Nothing)
+            ]
+            .spacing(8),
         ]
         .spacing(18)
         .into()
@@ -73,7 +84,11 @@ fn view(a: &App) -> Element<'_, Message> {
             w::checkbox("Run daily", a.daily).on_toggle(Message::Daily),
             w::toggle_switch(a.notify).label("Notify me").on_toggle(Message::Notify),
             w::slider(0.0..=100.0, a.count, Message::Count),
-            row![w::accent_button("Create").on_press(Message::Nothing), w::button("Cancel").on_press(Message::Nothing)].spacing(8),
+            row![
+                w::accent_button("Create").on_press(Message::Nothing),
+                w::button("Cancel").on_press(Message::Nothing)
+            ]
+            .spacing(8),
         ]
         .spacing(18)
         .into()

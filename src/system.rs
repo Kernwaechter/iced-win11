@@ -47,7 +47,15 @@ fn palette(b: &[u8]) -> Option<Accent> {
         return None;
     }
     let f = |i: usize| iced::Color::from_rgb8(b[i * 4], b[i * 4 + 1], b[i * 4 + 2]);
-    Some(Accent { light3: f(0), light2: f(1), light1: f(2), base: f(3), dark1: f(4), dark2: f(5), dark3: f(6) })
+    Some(Accent {
+        light3: f(0),
+        light2: f(1),
+        light1: f(2),
+        base: f(3),
+        dark1: f(4),
+        dark2: f(5),
+        dark3: f(6),
+    })
 }
 
 /// Reports when Windows switches between light and dark
@@ -99,7 +107,17 @@ mod win {
         let (p, n) = (wide(path), wide(name));
         let mut len = buffer.len() as u32;
         // SAFETY: The strings are null-terminated, `len` states the real size of the buffer
-        let rc = unsafe { RegGetValueW(root, p.as_ptr(), n.as_ptr(), kind, std::ptr::null_mut(), buffer.as_mut_ptr() as *mut c_void, &mut len) };
+        let rc = unsafe {
+            RegGetValueW(
+                root,
+                p.as_ptr(),
+                n.as_ptr(),
+                kind,
+                std::ptr::null_mut(),
+                buffer.as_mut_ptr() as *mut c_void,
+                &mut len,
+            )
+        };
         (rc == 0).then_some(len as usize)
     }
 
@@ -118,8 +136,21 @@ mod win {
     #[cfg(feature = "mica")]
     pub(super) fn build() -> u32 {
         let mut b = [0u8; 32];
-        let n = read(windows_sys::Win32::System::Registry::HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", "CurrentBuildNumber", windows_sys::Win32::System::Registry::RRF_RT_REG_SZ, &mut b).unwrap_or(0);
-        let units: Vec<u16> = b[..n].as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).take_while(|&c| c != 0).collect();
+        let n = read(
+            windows_sys::Win32::System::Registry::HKEY_LOCAL_MACHINE,
+            "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion",
+            "CurrentBuildNumber",
+            windows_sys::Win32::System::Registry::RRF_RT_REG_SZ,
+            &mut b,
+        )
+        .unwrap_or(0);
+        let units: Vec<u16> = b[..n]
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|c| u16::from_le_bytes(*c))
+            .take_while(|&c| c != 0)
+            .collect();
         String::from_utf16_lossy(&units).parse().unwrap_or(0)
     }
 
@@ -133,7 +164,9 @@ mod win {
 
     /// `mica`: `None` if Mica is not prepared, otherwise whether it should be on
     pub(super) fn title_bar(w: &dyn iced::window::Window, dark: bool, color: iced::Color, mica: Option<bool>) {
-        let Ok(RawWindowHandle::Win32(h)) = w.window_handle().map(|h| h.as_raw()) else { return };
+        let Ok(RawWindowHandle::Win32(h)) = w.window_handle().map(|h| h.as_raw()) else {
+            return;
+        };
         let hwnd = h.hwnd.get() as *mut c_void;
         let [r, g, b, _] = color.into_rgba8();
         // With Mica the title bar gets no color of its own (DWMWA_COLOR_DEFAULT)
@@ -161,8 +194,8 @@ mod tests {
     fn accent_palette_is_read() {
         // The default palette as it is stored in the registry
         let b = [
-            0x99, 0xEB, 0xFF, 0, 0x4C, 0xC2, 0xFF, 0, 0x00, 0x91, 0xF8, 0, 0x00, 0x78, 0xD4, 0, 0x00, 0x67, 0xC0, 0, 0x00, 0x3E, 0x92, 0, 0x00, 0x1A, 0x68, 0, 0xF7, 0x63,
-            0x0C, 0,
+            0x99, 0xEB, 0xFF, 0, 0x4C, 0xC2, 0xFF, 0, 0x00, 0x91, 0xF8, 0, 0x00, 0x78, 0xD4, 0, 0x00, 0x67, 0xC0, 0, 0x00, 0x3E, 0x92, 0, 0x00, 0x1A, 0x68, 0,
+            0xF7, 0x63, 0x0C, 0,
         ];
         assert_eq!(palette(&b), Some(Accent::default()));
         assert_eq!(palette(&b[..20]), None);

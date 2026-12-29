@@ -45,10 +45,15 @@ pub enum Action {
 /// Reports Tab, Shift+Tab and Escape
 pub fn listen() -> Subscription<Action> {
     iced::keyboard::listen().filter_map(|e| match e {
-        iced::keyboard::Event::KeyPressed { key: Key::Named(Named::Tab), modifiers, .. } if !modifiers.control() && !modifiers.alt() => {
-            Some(if modifiers.shift() { Action::Previous } else { Action::Next })
-        }
-        iced::keyboard::Event::KeyPressed { key: Key::Named(Named::Escape), .. } => Some(Action::Cancel),
+        iced::keyboard::Event::KeyPressed {
+            key: Key::Named(Named::Tab),
+            modifiers,
+            ..
+        } if !modifiers.control() && !modifiers.alt() => Some(if modifiers.shift() { Action::Previous } else { Action::Next }),
+        iced::keyboard::Event::KeyPressed {
+            key: Key::Named(Named::Escape),
+            ..
+        } => Some(Action::Cancel),
         _ => None,
     })
 }
@@ -65,7 +70,12 @@ pub fn navigate<M: Send + 'static>(action: Action) -> Task<M> {
 
 /// Scrolls the focused element into view
 pub fn scroll_to_focus() -> impl Operation<()> {
-    Find { areas: Vec::new(), next: None, counted: 0, target: None }
+    Find {
+        areas: Vec::new(),
+        next: None,
+        counted: 0,
+        target: None,
+    }
 }
 
 /// A scrollable area that is currently being searched
@@ -98,7 +108,12 @@ impl Operation<()> for Find {
     }
 
     fn scrollable(&mut self, _id: Option<&Id>, viewport: Rectangle, content: Rectangle, offset: Vector, _state: &mut dyn Scrollable) {
-        self.next = Some(Area { index: self.counted, viewport, content, offset });
+        self.next = Some(Area {
+            index: self.counted,
+            viewport,
+            content,
+            offset,
+        });
         self.counted += 1;
     }
 
@@ -160,7 +175,10 @@ pub(crate) struct Focus<'a, M> {
 
 impl<'a, M: 'a> Focus<'a, M> {
     pub(crate) fn wrap(content: impl Into<Element<'a, M>>, activate: Option<Activation<'a, M>>) -> Element<'a, M> {
-        Element::new(Self { content: content.into(), activate })
+        Element::new(Self {
+            content: content.into(),
+            activate,
+        })
     }
 }
 
@@ -243,7 +261,9 @@ impl<M> Widget<M, Theme, Renderer> for Focus<'_, M> {
         shell: &mut Shell<'_, M>,
         viewport: &Rectangle,
     ) {
-        self.content.as_widget_mut().update(&mut tree.children[0], event, layout, cursor, renderer, clipboard, shell, viewport);
+        self.content
+            .as_widget_mut()
+            .update(&mut tree.children[0], event, layout, cursor, renderer, clipboard, shell, viewport);
         let state = tree.state.downcast_mut::<State>();
         match event {
             // Whoever reaches for the mouse needs no frame any more
@@ -264,16 +284,44 @@ impl<M> Widget<M, Theme, Renderer> for Focus<'_, M> {
         }
     }
     fn mouse_interaction(&self, tree: &Tree, layout: Layout<'_>, cursor: mouse::Cursor, viewport: &Rectangle, renderer: &Renderer) -> mouse::Interaction {
-        self.content.as_widget().mouse_interaction(&tree.children[0], layout, cursor, viewport, renderer)
+        self.content
+            .as_widget()
+            .mouse_interaction(&tree.children[0], layout, cursor, viewport, renderer)
     }
-    fn draw(&self, tree: &Tree, renderer: &mut Renderer, theme: &Theme, style: &renderer::Style, layout: Layout<'_>, cursor: mouse::Cursor, viewport: &Rectangle) {
-        self.content.as_widget().draw(&tree.children[0], renderer, theme, style, layout, cursor, viewport);
+    fn draw(
+        &self,
+        tree: &Tree,
+        renderer: &mut Renderer,
+        theme: &Theme,
+        style: &renderer::Style,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+    ) {
+        self.content
+            .as_widget()
+            .draw(&tree.children[0], renderer, theme, style, layout, cursor, viewport);
         if tree.state.downcast_ref::<State>().focused {
             // As in Windows: a strong frame just outside, in the text color
-            let color = if Colors::of(theme).dark { Color::WHITE } else { Color::BLACK.scale_alpha(0.9) };
+            let color = if Colors::of(theme).dark {
+                Color::WHITE
+            } else {
+                Color::BLACK.scale_alpha(0.9)
+            };
             let bounds = layout.bounds().expand(4.0);
             renderer.with_layer(*viewport, |r| {
-                r.fill_quad(renderer::Quad { bounds, border: Border { color, width: 2.0, radius: 6.0.into() }, ..renderer::Quad::default() }, Color::TRANSPARENT);
+                r.fill_quad(
+                    renderer::Quad {
+                        bounds,
+                        border: Border {
+                            color,
+                            width: 2.0,
+                            radius: 6.0.into(),
+                        },
+                        ..renderer::Quad::default()
+                    },
+                    Color::TRANSPARENT,
+                );
             });
         }
     }
@@ -285,7 +333,9 @@ impl<M> Widget<M, Theme, Renderer> for Focus<'_, M> {
         viewport: &Rectangle,
         translation: Vector,
     ) -> Option<overlay::Element<'b, M, Theme, Renderer>> {
-        self.content.as_widget_mut().overlay(&mut tree.children[0], layout, renderer, viewport, translation)
+        self.content
+            .as_widget_mut()
+            .overlay(&mut tree.children[0], layout, renderer, viewport, translation)
     }
 }
 

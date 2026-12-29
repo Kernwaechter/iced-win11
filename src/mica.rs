@@ -50,8 +50,14 @@ fn supported() -> bool {
     if differs("WGPU_BACKEND", "vulkan") || differs("ICED_BACKEND", "wgpu") || system::build() < 22621 {
         return false;
     }
-    let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor { backends: wgpu::Backends::VULKAN, ..Default::default() });
-    instance.enumerate_adapters(wgpu::Backends::VULKAN).iter().any(|a| a.get_info().device_type != wgpu::DeviceType::Cpu)
+    let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
+        backends: wgpu::Backends::VULKAN,
+        ..Default::default()
+    });
+    instance
+        .enumerate_adapters(wgpu::Backends::VULKAN)
+        .iter()
+        .any(|a| a.get_info().device_type != wgpu::DeviceType::Cpu)
 }
 
 /// Whether [`prepare`] succeeded, so that Mica can be switched on
@@ -74,7 +80,10 @@ pub fn set<M: Send + 'static>(on: bool, theme: Theme) -> Task<M> {
 /// The application style: `.style(mica::style)`. With Mica the window background is transparent, otherwise the theme's color.
 pub fn style<S>(_state: &S, theme: &Theme) -> iced::theme::Style {
     let c = Colors::of(theme);
-    iced::theme::Style { background_color: if is_on() { Color::TRANSPARENT } else { c.background }, text_color: c.text }
+    iced::theme::Style {
+        background_color: if is_on() { Color::TRANSPARENT } else { c.background },
+        text_color: c.text,
+    }
 }
 
 #[cfg(test)]
