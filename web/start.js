@@ -5,7 +5,7 @@ const t = (de, english) => en ? english : de;
 
 // Hier die Adressen eintragen, sobald es sie gibt. Leere Einträge bleiben auf der Seite unsichtbar.
 // Mit einer Adresse bei `crates` zeigt „Crate einbinden“ automatisch die Version von crates.io.
-const LINKS = { repo: 'https://github.com/Kernwaechter/iced-win11', crates: '', impressum: '', datenschutz: '' };
+const LINKS = { repo: 'https://github.com/Kernwaechter/iced-win11', crates: 'https://crates.io/crates/iced-win11', impressum: '', datenschutz: '' };
 
 // Ein neues Werkzeug bekommt hier einen Eintrag. `da: true` hebt es als verfügbar hervor.
 const WERKZEUGE = [
