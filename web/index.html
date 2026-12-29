@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>iced-win11 für Rust</title>
+<meta name="description" content="iced-win11 gibt Rust-Apps mit iced 0.14 den Look von Windows 11: Fluent-Farben, Akzentfarbe, Symbole, Seitenleiste und fertige Bausteine.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="seite.css">
+</head>
+<body>
+
+<header>
+  <b><i aria-hidden="true"></i>iced-win11</b>
+  <a href="#bausteine">Bausteine</a>
+  <a href="#galerie">Galerie</a>
+  <a href="handbuch.html">Handbuch</a>
+  <a href="#werkzeuge">Werkzeuge</a>
+  <a href="#grenzen">Grenzen</a>
+  <a href="index.en.html" hreflang="en" lang="en">English</a>
+  <a class="fest" href="#loslegen">Loslegen</a>
+</header>
+
+<main>
+<section class="band held">
+  <svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--f2)"/><stop offset="1" stop-color="var(--a)"/></linearGradient>
+      <linearGradient id="g2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="var(--t1)"/><stop offset="1" stop-color="var(--a)"/></linearGradient>
+    </defs>
+    <path fill="url(#g2)" opacity=".55" d="M-50 860C180 560 330 720 560 480S960 60 1290 120V860Z"/>
+    <path fill="url(#g1)" opacity=".5" d="M120 860C330 640 520 760 720 560S1040 250 1290 270V860Z"/>
+    <path fill="url(#g2)" opacity=".8" d="M330 860C520 720 690 800 860 660S1110 430 1290 440V860Z"/>
+    <path fill="url(#g1)" opacity=".55" d="M620 860C760 780 880 810 1010 730S1180 610 1290 610V860Z"/>
+  </svg>
+  <div class="in">
+    <div class="oben">
+      <div>
+        <h1>Deine <span class="ganz">iced-App,</span> zu Hause auf <span class="ganz">Windows 11</span></h1>
+        <p>iced-win11 gibt Rust-Apps mit iced 0.14 die Farben, Symbole und den Aufbau, die Windows-Nutzer kennen. Du schreibst weiter ganz normales iced.</p>
+        <div class="reihe">
+          <a class="k" href="#loslegen">Loslegen</a>
+          <a class="k leer" href="#bausteine">Bausteine ansehen</a>
+          <a class="k leer" data-link="repo" hidden>Quellcode</a>
+        </div>
+      </div>
+      <div class="wahl">
+        <span id="wl">Akzentfarbe und Modus ausprobieren</span>
+        <div class="reihe" role="group" aria-labelledby="wl">
+          <div class="reihe" id="farben"></div>
+          <div class="modus"><button id="hell" type="button">Hell</button><button id="dunkel" type="button">Dunkel</button></div>
+        </div>
+        <code id="zeile"></code>
+      </div>
+    </div>
+    <div class="fenster"><img id="held" src="bilder/eingaben-hell-blau.png" width="2174" height="1505" alt="Beispiel-App mit Seitenleiste, Knöpfen, Textfeldern, Schaltern und Regler im Look von Windows 11"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="in">
+    <div class="kopf"><h2>Dieselbe App, einmal ohne und einmal mit Crate</h2>
+    <p class="zwei">Beide Fenster sind echte iced-Programme mit denselben Bedienelementen und derselben Logik.</p></div>
+    <div class="paar">
+      <figure><div class="flaeche"><img src="bilder/vergleich-iced.png" width="840" height="856" alt="Formular mit dem Standard-Aussehen von iced"></div>
+        <figcaption><b>iced mit Standard-Theme</b><span class="zwei">Funktioniert, sieht aber auf jedem System gleich aus.</span></figcaption></figure>
+      <figure><div class="flaeche an"><img src="bilder/vergleich-win11.png" width="840" height="856" alt="Dasselbe Formular mit iced-win11"></div>
+        <figcaption><b>iced mit iced-win11</b><span class="zwei">Schrift, Maße und Akzentfarbe wie in Windows 11.</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band ebene" id="bausteine">
+  <div class="in">
+    <div class="kopf"><h2>Alles für den typischen Windows-Aufbau</h2>
+    <p class="zwei">Klapp einen Bereich auf, um Code und Ergebnis zu sehen.</p></div>
+    <div id="liste"></div>
+  </div>
+</section>
+
+<section class="band" id="loslegen">
+  <div class="in">
+    <div class="kopf"><h2>In drei Schritten zur ersten App</h2></div>
+    <div class="schritte">
+      <div><h3>Crate einbinden</h3><p class="zwei" id="hinweis">Leg den Ordner iced-win11 neben dein Projekt und trag beide Abhängigkeiten ein.</p></div>
+      <div class="code"><span class="datei">Cargo.toml</span><pre id="toml">[dependencies]
+iced = "0.14"
+iced-win11 = { path = "../iced-win11" }</pre></div>
+
+      <div><h3>Theme, Schrift und Titelleiste setzen</h3><p class="zwei">Modus und Akzentfarbe kommen aus den Windows-Einstellungen. Die Titelleiste bleibt die echte von Windows, samt Andock-Layouts.</p></div>
+      <div class="code"><span class="datei">src/main.rs</span><pre>use iced::{Element, Task};
+use iced_win11::{FONT, Icon, Navigation};
+use iced_win11::{system, theme, widgets as w};
+
+#[derive(Clone, PartialEq)]
+enum Page { Home, Settings }
+
+#[derive(Clone)]
+enum Message { Go(Page), ToggleSidebar }
+
+struct App { page: Page, compact: bool }
+
+fn new() -&gt; (App, Task&lt;Message&gt;) {
+    let theme = theme(system::mode(), &amp;system::accent());
+    (App { page: Page::Home, compact: false },
+     system::style_window(theme))
+}
+
+fn update(app: &amp;mut App, message: Message) {
+    match message {
+        Message::Go(page) =&gt; app.page = page,
+        Message::ToggleSidebar =&gt; app.compact = !app.compact,
+    }
+}
+
+fn main() -&gt; iced::Result {
+    iced::application(new, update, view)
+        .theme(|_: &amp;App| theme(system::mode(), &amp;system::accent()))
+        .default_font(FONT)
+        .run()
+}</pre></div>
+
+      <div><h3>Seitenleiste aufbauen</h3><p class="zwei">Eine vorhandene App kannst du auch schrittweise umstellen: erst Theme und Schrift, danach einzelne Widgets mit den Stilen aus <code>style</code>.</p></div>
+      <div class="code"><span class="datei">src/main.rs</span><pre>fn view(app: &amp;App) -&gt; Element&lt;'_, Message&gt; {
+    let content = match app.page {
+        Page::Home =&gt; w::page("Home", w::button("Hello")),
+        Page::Settings =&gt; w::page("Settings", w::button("More")),
+    };
+    Navigation::new(&amp;app.page, Message::Go)
+        .compact(app.compact, Message::ToggleSidebar)
+        .item(Icon::HOME, "Home", Page::Home)
+        .footer_item(Icon::SETTINGS, "Settings", Page::Settings)
+        .content(content)
+}</pre></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="galerie">
+  <div class="in">
+    <div class="kopf"><h2>Selbst ausprobieren</h2>
+    <p class="zwei">Die Galerie zeigt alle Bausteine in einem echten Fenster: herunterladen, entpacken, <code>gallery.exe</code> starten. Nichts wird installiert.</p></div>
+    <div class="reihe">
+      <a class="k voll" id="laden" href="iced-win11-gallery.zip" download data-stand="ladestand">Galerie für Windows 11 herunterladen</a>
+      <span class="zwei" id="groesse">ZIP, 3,4 MB, 64-Bit</span>
+    </div>
+    <p class="zwei" id="ladestand" role="status"></p>
+    <p class="zwei">Die Datei ist nicht signiert. Windows fragt deshalb beim ersten Start nach: „Weitere Informationen“, dann „Trotzdem ausführen“.</p>
+    <p class="zwei">SHA-256 der ZIP-Datei: <code id="pruefsumme" style="overflow-wrap:anywhere">aef4acad10b9f0477a43cabbc8448559a230f953b9ddf5d51114817ba928e4f9</code></p>
+    <p>Alle Funktionen mit Beispielen beschreibt das <a href="handbuch.html">Handbuch</a>. Es liegt auch <a href="iced-win11-handbuch.md" download data-stand="ladestand">als Markdown-Datei</a> zum Herunterladen bereit.</p>
+  </div>
+</section>
+
+<section class="band ebene" id="werkzeuge">
+  <div class="in">
+    <div class="kopf"><h2>Vom Look bis in den Microsoft Store</h2>
+    <p class="zwei">iced-win11 ist der Anfang. Weitere Rust-Werkzeuge sollen den Rest des Wegs zu Windows-Nutzern abdecken.</p></div>
+    <div class="regal" id="regal"></div>
+  </div>
+</section>
+
+<section class="band" id="grenzen">
+  <div class="in">
+    <div class="kopf"><h2>Was <span class="ganz">iced-win11</span> nicht kann</h2></div>
+    <dl class="grenzen">
+      <div><dt>Mica nur mit Vulkan</dt><dd>Den durchscheinenden Hintergrund gibt es ab Windows 11 22H2 und nur mit Vulkan, denn mit DirectX 12 bliebe das Fenster schwarz. Wo Vulkan fehlt, etwa in manchen virtuellen Maschinen oder Fernsitzungen, bekommst du die einfarbige Fläche.</dd></div>
+      <div><dt>Einblenden mit Kniff</dt><dd>iced kann keine Gruppe durchscheinen lassen, deshalb blendet eine Fläche in der Farbe dahinter aus. Mit Mica trifft sie den Hintergrund beim Seitenwechsel nicht ganz genau.</dd></div>
+      <div><dt>Keine Sprachausgabe</dt><dd>iced 0.14 gibt Vorleseprogrammen wie Narrator oder NVDA nichts weiter. Für Apps mit hohen Anforderungen an Barrierefreiheit ist das wichtig. Klapplisten lassen sich außerdem nicht per Tastatur aufklappen.</dd></div>
+      <div><dt>Symbole nur auf Windows 11</dt><dd>Die Symbolschrift gehört zu Windows und liegt dem Crate nicht bei. Auf Windows 10 und Linux fehlen die Symbole.</dd></div>
+    </dl>
+  </div>
+</section>
+</main>
+
+<footer class="band">
+  <div class="in">
+    <nav aria-label="Weitere Seiten"><a data-link="repo" hidden>Quellcode</a><a data-link="crates" hidden>crates.io</a><a data-link="impressum" hidden>Impressum</a><a data-link="datenschutz" hidden>Datenschutz</a></nav>
+    <p>iced-win11 0.1.0, Lizenz MIT oder Apache 2.0.</p>
+    <p>Unabhängiges Projekt, nicht mit Microsoft oder dem iced-Projekt verbunden. Windows, Microsoft Store und Segoe sind Marken der Microsoft-Unternehmensgruppe.</p>
+  </div>
+</footer>
+
+<script src="start.js"></script>
+<script src="seite.js"></script>
+</body>
+</html>

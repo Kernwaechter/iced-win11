@@ -1,0 +1,44 @@
+[package]
+name = "iced-win11"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "The Windows 11 (Fluent) look for iced 0.14: colors, accent color, Fluent icons, styles, widgets and a sidebar"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/Kernwaechter/iced-win11"
+homepage = "https://github.com/Kernwaechter/iced-win11"
+documentation = "https://docs.rs/iced-win11"
+readme = "README.md"
+exclude = ["web/", "VEROEFFENTLICHUNG.md", ".github/"]
+keywords = ["iced", "gui", "fluent", "windows", "theme"]
+categories = ["gui"]
+
+[package.metadata.docs.rs]
+default-target = "x86_64-pc-windows-msvc"
+targets = ["x86_64-pc-windows-msvc"]
+
+[features]
+# `wayland`/`x11` only matter on Linux, where winit needs one of them.
+# `mica`: translucent window backdrop on Windows 11, see the module `mica`
+default = ["wayland", "mica"]
+mica = ["dep:wgpu", "iced/wgpu"]
+wayland = ["iced/wayland"]
+x11 = ["iced/x11"]
+
+[dependencies]
+# The application chooses the renderer through its own iced features.
+# `web-colors` belongs here: the Fluent colors are translucent and only come out right when blended in sRGB, as on Windows.
+iced = { version = "0.14", default-features = false, features = ["thread-pool", "web-colors", "advanced"] }
+num-traits = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Registry", "Win32_UI_WindowsAndMessaging"] }
+wgpu = { version = "27", default-features = false, features = ["std", "vulkan"], optional = true }
+
+[dev-dependencies]
+iced = { version = "0.14", default-features = false, features = ["wgpu", "tiny-skia", "crisp", "web-colors", "thread-pool"] }
+iced_test = "0.14"
+iced_runtime = "0.14"
+
+[lints.rust]
+missing_docs = "warn"

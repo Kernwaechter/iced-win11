@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Handbuch – iced-win11</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="seite.css">
+</head>
+<body>
+
+<header>
+  <b><i aria-hidden="true"></i>iced-win11</b>
+  <a class="fest" href="index.html">Startseite</a>
+  <a href="index.html#bausteine">Bausteine</a>
+  <a href="index.html#galerie">Galerie</a>
+  <a class="hier" href="handbuch.html" aria-current="page">Handbuch</a>
+  <a href="index.html#loslegen">Loslegen</a>
+  <a href="handbuch.en.html" hreflang="en" lang="en">English</a>
+</header>
+
+<div class="buch">
+  <nav aria-label="Inhalt">
+<a href="#einbinden">Einbinden</a>
+<a href="#die-erste-app">Die erste App</a>
+<a href="#farben-und-theme">Farben und Theme</a>
+<a href="#schrift">Schrift</a>
+<a href="#symbole">Symbole</a>
+<a href="#knöpfe">Knöpfe</a>
+<a href="#eingaben">Eingaben</a>
+<a href="#seiten-karten-und-einstellungen">Seiten, Karten und Einstellungen</a>
+<a href="#meldungen-und-dialoge">Meldungen und Dialoge</a>
+<a href="#seitenleiste">Seitenleiste</a>
+<a href="#stile-für-eigene-widgets">Stile für eigene Widgets</a>
+<a href="#tastatur">Tastatur</a>
+<a href="#Übergänge">Übergänge</a>
+<a href="#mica">Mica</a>
+<a href="#anbindung-an-windows">Anbindung an Windows</a>
+<a href="#grenzen-und-fehlersuche">Grenzen und Fehlersuche</a>
+    <a class="k" href="iced-win11-handbuch.md" download data-stand="ladestand">Als Markdown laden</a>
+    <span id="ladestand" role="status"></span>
+  </nav>
+  <main>
+<h1 class="title">Handbuch</h1>
+    <p>iced-win11 gibt Anwendungen mit <a href="https://iced.rs">iced</a> 0.14 das Aussehen und Verhalten von Windows 11. Dieses Handbuch
+beschreibt alle Funktionen. Die Signaturen im Einzelnen stehen in der API-Dokumentation (<code>cargo doc --open</code>).</p>
+
+<h2 id="einbinden">Einbinden</h2>
+<p>Das Crate ist noch nicht auf crates.io. Binde es über seinen Pfad ein und wähle bei iced den Renderer:</p>
+<div class="example-wrap"><pre class="language-toml"><code>[dependencies]
+iced = { version = &quot;0.14&quot;, features = [&quot;crisp&quot;] }
+iced-win11 = { path = &quot;../iced-win11&quot; }</code></pre></div><div class="table"><table><thead><tr><th>Feature</th><th>Wirkung</th></tr></thead><tbody>
+<tr><td><code>mica</code> (Vorgabe)</td><td>Modul <code>mica</code>; bringt <code>wgpu</code> mit Vulkan mit</td></tr>
+<tr><td><code>wayland</code> (Vorgabe)</td><td>nur unter Linux von Belang</td></tr>
+<tr><td><code>x11</code></td><td>nur unter Linux von Belang</td></tr>
+</tbody></table>
+</div>
+<p>Ohne Mica: <code>default-features = false</code>, unter Linux dann <code>wayland</code> oder <code>x11</code> angeben. Das Crate schaltet bei iced <code>web-colors</code>
+ein, weil die halbdurchsichtigen Fluent-Farben nur so stimmen. Das gilt dann für die ganze App. Nötig ist Rust ab 1.88.</p>
+<h2 id="die-erste-app">Die erste App</h2>
+<p>Eine vollständige Anwendung mit Seitenleiste, Theme aus Windows, Titelleiste und Tastaturbedienung:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>iced::{Element, Subscription, Task, Theme};
+<span class="kw">use </span>iced_win11::keyboard::{<span class="self">self</span>, Action};
+<span class="kw">use </span>iced_win11::{FONT, Icon, Mode, Navigation, system, theme, widgets <span class="kw">as </span>w};
+
+<span class="attr">#[derive(Debug, Clone, Copy, PartialEq)]
+</span><span class="kw">enum </span>Page {
+    Home,
+    Settings,
+}
+
+<span class="attr">#[derive(Debug, Clone)]
+</span><span class="kw">enum </span>Message {
+    Go(Page),
+    ToggleSidebar,
+    System(Mode),
+    Key(Action),
+}
+
+<span class="kw">struct </span>App {
+    page: Page,
+    compact: bool,
+    mode: Mode,
+}
+
+<span class="kw">impl </span>App {
+    <span class="kw">fn </span>new() -&gt; (<span class="self">Self</span>, Task&lt;Message&gt;) {
+        <span class="kw">let </span>app = <span class="self">Self </span>{ page: Page::Home, compact: <span class="bool-val">false</span>, mode: system::mode() };
+        <span class="kw">let </span>title_bar = system::style_window(app.theme());
+        (app, title_bar)
+    }
+
+    <span class="kw">fn </span>theme(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Theme {
+        theme(<span class="self">self</span>.mode, <span class="kw-2">&amp;</span>system::accent())
+    }
+
+    <span class="kw">fn </span>update(<span class="kw-2">&amp;mut </span><span class="self">self</span>, message: Message) -&gt; Task&lt;Message&gt; {
+        <span class="kw">match </span>message {
+            Message::Go(page) =&gt; <span class="self">self</span>.page = page,
+            Message::ToggleSidebar =&gt; <span class="self">self</span>.compact = !<span class="self">self</span>.compact,
+            Message::System(mode) =&gt; {
+                <span class="self">self</span>.mode = mode;
+                <span class="kw">return </span>system::style_window(<span class="self">self</span>.theme());
+            }
+            Message::Key(action) =&gt; <span class="kw">return </span>keyboard::navigate(action),
+        }
+        Task::none()
+    }
+
+    <span class="kw">fn </span>view(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Element&lt;<span class="lifetime">'_</span>, Message&gt; {
+        <span class="kw">let </span>content = <span class="kw">match </span><span class="self">self</span>.page {
+            Page::Home =&gt; w::page(<span class="string">"Home"</span>, w::accent_button(<span class="string">"Go"</span>).on_press(Message::ToggleSidebar)),
+            Page::Settings =&gt; w::page(<span class="string">"Settings"</span>, w::button(<span class="string">"Back"</span>).on_press(Message::Go(Page::Home))),
+        };
+        Navigation::new(<span class="kw-2">&amp;</span><span class="self">self</span>.page, Message::Go)
+            .compact(<span class="self">self</span>.compact, Message::ToggleSidebar)
+            .item(Icon::HOME, <span class="string">"Home"</span>, Page::Home)
+            .footer_item(Icon::SETTINGS, <span class="string">"Settings"</span>, Page::Settings)
+            .content(content)
+    }
+
+    <span class="kw">fn </span>subscription(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Subscription&lt;Message&gt; {
+        Subscription::batch([system::mode_changes().map(Message::System), keyboard::listen().map(Message::Key)])
+    }
+}
+
+<span class="kw">fn </span>main() -&gt; iced::Result {
+    iced::application(App::new, App::update, App::view)
+        .theme(App::theme)
+        .subscription(App::subscription)
+        .default_font(FONT)
+        .run()
+}</code></pre></div>
+<p>Damit beim Start kein Konsolenfenster erscheint, gehört in <code>main.rs</code> ganz oben
+<code>#![cfg_attr(windows, windows_subsystem = "windows")]</code>.</p>
+<h2 id="farben-und-theme">Farben und Theme</h2>
+<p><code>theme(mode, &amp;accent)</code> liefert ein normales <code>iced::Theme</code> mit den Farben von WinUI. <code>Mode</code> ist <code>Light</code> oder <code>Dark</code>.
+<code>Accent</code> hält die Akzentfarbe in sieben Stufen, wie Windows sie führt:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>iced_win11::{Accent, Mode, theme};
+
+<span class="kw">let </span>standard = Accent::default(); <span class="comment">// the blue of Windows 11
+</span><span class="kw">let </span>brand = Accent::from_color(<span class="macro">iced::color!</span>(<span class="number">0x107C10</span>)); <span class="comment">// from your brand color
+</span><span class="kw">let </span>system = iced_win11::system::accent(); <span class="comment">// as set in Windows
+</span><span class="kw">let </span>dark = theme(Mode::Dark, <span class="kw-2">&amp;</span>brand);</code></pre></div>
+<p>Für eigene Widgets liefert <code>Colors::of(theme)</code> alle Farben, benannt nach ihrer Aufgabe (<code>background</code>, <code>card</code>, <code>text</code>,
+<code>text_secondary</code>, <code>accent</code>, <code>critical</code> und weitere):</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>iced::widget::container;
+<span class="kw">use </span>iced_win11::Colors;
+
+<span class="kw">fn </span>highlighted(theme: <span class="kw-2">&amp;</span>iced::Theme) -&gt; container::Style {
+    <span class="kw">let </span>c = Colors::of(theme);
+    container::Style { background: <span class="prelude-val">Some</span>(c.card.into()), text_color: <span class="prelude-val">Some</span>(c.text), ..Default::default() }
+}</code></pre></div><h2 id="schrift">Schrift</h2>
+<p><code>FONT</code> ist „Segoe UI Variable“ und gehört als <code>.default_font(FONT)</code> an die Anwendung. Das Modul <code>typography</code> hat die
+Schriftgrade von Windows 11:</p>
+<div class="table"><table><thead><tr><th>Funktion</th><th>Windows-Name</th><th>Größe</th></tr></thead><tbody>
+<tr><td><code>typography::caption</code></td><td>Caption</td><td>12</td></tr>
+<tr><td><code>typography::body</code></td><td>Body</td><td>14</td></tr>
+<tr><td><code>typography::body_strong</code></td><td>Body Strong</td><td>14, halbfett</td></tr>
+<tr><td><code>typography::subtitle</code></td><td>Subtitle</td><td>20, halbfett</td></tr>
+<tr><td><code>typography::title</code></td><td>Title</td><td>28, halbfett</td></tr>
+<tr><td><code>typography::title_large</code></td><td>Title Large</td><td>40, halbfett</td></tr>
+</tbody></table>
+</div>
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>iced_win11::{style, typography};
+<span class="kw">let </span>line: iced::widget::Text&lt;<span class="lifetime">'_</span>&gt; = typography::caption(<span class="string">"Last saved: today"</span>).style(style::text_secondary);</code></pre></div>
+<p><code>typography::SEMIBOLD</code> und <code>typography::ICON_FONT</code> sind die zugehörigen Schriftarten für eigene Texte.</p>
+<h2 id="symbole">Symbole</h2>
+<p><code>Icon</code> ist ein Zeichen aus „Segoe Fluent Icons“. Die gängigen sind Konstanten (<code>Icon::SAVE</code>), alle stehen in
+<code>Icon::ALL</code>, jedes andere geht über seinen Code.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>iced::Element;
+<span class="kw">use </span>iced_win11::Icon;
+<span class="kw">let </span>small: Element&lt;<span class="lifetime">'_</span>, Message&gt; = Icon::FOLDER.into();
+<span class="kw">let </span>large = Icon::CLOUD.size(<span class="number">32.0</span>);
+<span class="kw">let </span>rare = Icon(<span class="string">'\u{E99A}'</span>).text();</code></pre></div>
+<p>Scharf gezeichnet sind die Größen 16, 20, 24, 32, 40, 48 und 64.</p>
+<h2 id="knöpfe">Knöpfe</h2><div class="table"><table><thead><tr><th>Funktion</th><th>Ergebnis</th></tr></thead><tbody>
+<tr><td><code>w::button(text)</code></td><td>normaler Knopf</td></tr>
+<tr><td><code>w::accent_button(text)</code></td><td>die eine Hauptaktion</td></tr>
+<tr><td><code>w::button_with_icon(icon, text)</code></td><td>Symbol vor der Beschriftung</td></tr>
+<tr><td><code>w::icon_button(icon, hinweis, Option&lt;M&gt;)</code></td><td>quadratisch, mit Hinweis unter der Maus</td></tr>
+<tr><td><code>w::Button::new(inhalt)</code></td><td>Knopf um beliebigen Inhalt</td></tr>
+<tr><td><code>w::dialog_button(text, nachricht)</code></td><td>mittige Beschriftung bei voller Breite</td></tr>
+</tbody></table>
+</div>
+<p>Ein <code>Button</code> kennt <code>on_press</code>, <code>on_press_maybe</code>, <code>style</code>, <code>width</code>, <code>height</code>, <code>padding</code> und <code>clip</code>. Ohne Nachricht ist er
+ausgegraut.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>iced::widget::row;
+<span class="kw">use </span>iced_win11::{Icon, style, widgets <span class="kw">as </span>w};
+<span class="kw">let </span>has_selection = <span class="bool-val">false</span>;
+<span class="kw">let </span>bar: iced::widget::Row&lt;<span class="lifetime">'_</span>, Message&gt; = <span class="macro">row!</span>[
+    w::accent_button(<span class="string">"Save"</span>).on_press(Message::Save),
+    w::button(<span class="string">"Delete"</span>).style(style::danger_button).on_press_maybe(has_selection.then_some(Message::Delete)),
+    w::icon_button(Icon::REFRESH, <span class="string">"Refresh"</span>, <span class="prelude-val">Some</span>(Message::Save)),
+]
+.spacing(<span class="number">8</span>);</code></pre></div>
+<p><code>w::with_tooltip(element, "Text", tooltip::Position::Top)</code> gibt jedem Element einen Hinweis unter der Maus.</p>
+<h2 id="eingaben">Eingaben</h2><div class="table"><table><thead><tr><th>Funktion</th><th>Meldet über</th><th>Ergebnis</th></tr></thead><tbody>
+<tr><td><code>w::text_field(platzhalter, wert)</code></td><td><code>on_input</code></td><td><code>TextInput</code> von iced</td></tr>
+<tr><td><code>w::search_field(platzhalter, wert)</code></td><td><code>on_input</code></td><td>Textfeld mit Lupe</td></tr>
+<tr><td><code>w::checkbox(text, an)</code></td><td><code>on_toggle</code></td><td>Kästchen</td></tr>
+<tr><td><code>w::toggle_switch(an)</code></td><td><code>on_toggle</code></td><td>Schalter, Beschriftung über <code>label</code></td></tr>
+<tr><td><code>w::radio(text, wert, gewaehlt, f)</code></td><td><code>f(wert)</code></td><td>eine von mehreren Möglichkeiten</td></tr>
+<tr><td><code>w::slider(bereich, wert, f)</code></td><td><code>f(wert)</code></td><td>Schieberegler, Schrittweite über <code>step</code></td></tr>
+<tr><td><code>w::pick_list(werte, gewaehlt, f)</code></td><td><code>f(wert)</code></td><td>Klappliste, Breite über <code>width</code></td></tr>
+</tbody></table>
+</div>
+<p>Ohne <code>on_input</code> oder <code>on_toggle</code> ist das Element ausgegraut. Den Zustand hält immer die Anwendung.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>iced::widget::column;
+<span class="kw">use </span>iced_win11::widgets <span class="kw">as </span>w;
+<span class="kw">fn </span>form(app: <span class="kw-2">&amp;</span>App) -&gt; iced::widget::Column&lt;<span class="lifetime">'_</span>, Message&gt; {
+    <span class="macro">column!</span>[
+        w::text_field(<span class="string">"Name"</span>, <span class="kw-2">&amp;</span>app.name).on_input(Message::Name),
+        w::checkbox(<span class="string">"Notify me"</span>, app.notify).on_toggle(Message::Notify),
+        w::toggle_switch(app.notify).label(<span class="string">"On"</span>).on_toggle(Message::Notify),
+        w::radio(<span class="string">"Daily"</span>, <span class="number">1</span>, <span class="prelude-val">Some</span>(app.interval), Message::Interval),
+        w::radio(<span class="string">"Weekly"</span>, <span class="number">7</span>, <span class="prelude-val">Some</span>(app.interval), Message::Interval),
+        w::slider(<span class="number">0.0</span>..=<span class="number">100.0</span>, app.volume, Message::Volume).step(<span class="number">5.0_f32</span>),
+        w::pick_list([<span class="string">"English"</span>, <span class="string">"Deutsch"</span>], <span class="prelude-val">Some</span>(app.language), Message::Language).width(<span class="number">180</span>),
+    ]
+    .spacing(<span class="number">12</span>)
+}</code></pre></div>
+<p><code>w::progress_bar(anteil)</code> zeigt einen Fortschrittsbalken, <code>anteil</code> läuft von 0 bis 1.</p>
+<h2 id="seiten-karten-und-einstellungen">Seiten, Karten und Einstellungen</h2><div class="table"><table><thead><tr><th>Funktion</th><th>Aufgabe</th></tr></thead><tbody>
+<tr><td><code>w::page(titel, inhalt)</code></td><td>große Überschrift, rollbarer Inhalt, höchstens 1000 Punkt breit</td></tr>
+<tr><td><code>w::section(titel)</code></td><td>Zwischenüberschrift</td></tr>
+<tr><td><code>w::card(inhalt)</code></td><td>abgesetzte Fläche</td></tr>
+<tr><td><code>w::divider()</code></td><td>Linie</td></tr>
+<tr><td><code>w::scroll_area(inhalt)</code></td><td>rollbarer Bereich mit schmalem Balken</td></tr>
+<tr><td><code>w::setting(icon, titel, beschreibung, element)</code></td><td>Zeile mit Bedienelement rechts</td></tr>
+<tr><td><code>w::expander(icon, titel, beschreibung, offen, nachricht, inhalt)</code></td><td>Bereich zum Auf- und Zuklappen</td></tr>
+</tbody></table>
+</div>
+<p>Ob ein Bereich offen ist, merkt sich die Anwendung. <code>w::HEIGHT</code> ist die übliche Höhe von Bedienelementen (32).</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>iced::widget::column;
+<span class="kw">use </span>iced_win11::{Icon, typography, widgets <span class="kw">as </span>w};
+<span class="kw">fn </span>settings(app: <span class="kw-2">&amp;</span>App) -&gt; iced::Element&lt;<span class="lifetime">'_</span>, Message&gt; {
+    w::page(
+        <span class="string">"Settings"</span>,
+        <span class="macro">column!</span>[
+            w::section(<span class="string">"Behavior"</span>),
+            w::setting(Icon::HISTORY, <span class="string">"Autostart"</span>, <span class="string">"Start with Windows"</span>, w::toggle_switch(app.autostart).on_toggle(Message::Autostart)),
+            w::expander(Icon::INFO, <span class="string">"More"</span>, <span class="string">""</span>, app.expanded, Message::Expand, typography::body(<span class="string">"Further details"</span>)),
+        ]
+        .spacing(<span class="number">4</span>),
+    )
+}</code></pre></div><h2 id="meldungen-und-dialoge">Meldungen und Dialoge</h2>
+<p><code>w::info_bar(art, titel, text, schliessen)</code> ist ein Band über die ganze Breite. <code>Severity</code> ist <code>Info</code>, <code>Success</code>, <code>Warning</code> oder
+<code>Error</code>. Mit <code>Some(nachricht)</code> bekommt es ein X.</p>
+<p><code>w::dialog(ansicht, offen, titel, inhalt, knoepfe)</code> legt einen Dialog über die Ansicht. Er gehört <strong>immer</strong> in die Ansicht,
+<code>offen</code> sagt, ob er zu sehen ist, nur so kann er ausblenden. Offen sperrt er alles dahinter für Maus und Tastatur. Während er
+verschwindet, zeigt er noch, was die App ihm gibt, leere Titel und Text also nicht gleichzeitig. Der wichtigste Knopf gehört
+nach links.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>iced_win11::widgets::{<span class="self">self </span><span class="kw">as </span>w, Severity};
+<span class="kw">use </span>iced_win11::{style, typography};
+<span class="kw">fn </span>view(app: <span class="kw-2">&amp;</span>App) -&gt; iced::Element&lt;<span class="lifetime">'_</span>, Message&gt; {
+    <span class="kw">let </span>content = w::info_bar(Severity::Warning, <span class="string">"Low disk space"</span>, <span class="string">"4 GB left."</span>, <span class="prelude-val">None</span>);
+    w::dialog(
+        content,
+        app.confirm,
+        <span class="string">"Delete file?"</span>,
+        typography::body(<span class="string">"It goes to the Recycle Bin."</span>),
+        <span class="macro">vec!</span>[
+            w::dialog_button(<span class="string">"Delete"</span>, Message::Delete).style(style::accent_button),
+            w::dialog_button(<span class="string">"Cancel"</span>, Message::Cancel),
+        ],
+    )
+}</code></pre></div><h2 id="seitenleiste">Seitenleiste</h2>
+<p><code>Navigation</code> ist der klassische Aufbau: Leiste links, Inhalt rechts. <code>S</code> ist ein eigener Typ, der die Seiten benennt.</p>
+<div class="table"><table><thead><tr><th>Methode</th><th>Wirkung</th></tr></thead><tbody>
+<tr><td><code>new(&amp;gewaehlt, f)</code></td><td>offene Seite und Nachricht zum Wechseln</td></tr>
+<tr><td><code>item(icon, name, seite)</code></td><td>Eintrag</td></tr>
+<tr><td><code>group(name)</code>, <code>divider()</code></td><td>Überschrift oder Linie</td></tr>
+<tr><td><code>footer_item(icon, name, seite)</code></td><td>Eintrag unten, etwa Einstellungen</td></tr>
+<tr><td><code>compact(schmal, nachricht)</code></td><td>Menüknopf für die schmale Leiste</td></tr>
+<tr><td><code>back(Option&lt;M&gt;)</code></td><td>Zurück-Knopf, mit <code>None</code> ausgegraut</td></tr>
+<tr><td><code>header(element)</code></td><td>Platz über den Einträgen, etwa für ein Suchfeld</td></tr>
+<tr><td><code>content(element)</code></td><td>schließt den Aufbau ab</td></tr>
+</tbody></table>
+</div>
+<p>Ein Beispiel steht unter <a href="#die-erste-app">Die erste App</a>.</p>
+<h2 id="stile-für-eigene-widgets">Stile für eigene Widgets</h2>
+<p>Die Stile im Modul <code>style</code> passen auf die normalen Widgets von iced und heißen wie diese:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>iced::widget::{button, container};
+<span class="kw">use </span>iced_win11::style;
+<span class="kw">let </span>ok = button(<span class="string">"OK"</span>).style(style::accent_button).on_press(Message::Ok);
+<span class="kw">let </span>boxed: container::Container&lt;<span class="lifetime">'_</span>, Message&gt; = container(ok).style(style::card);</code></pre></div><div class="table"><table><thead><tr><th>Widget</th><th>Stile</th></tr></thead><tbody>
+<tr><td><code>button</code></td><td><code>button</code>, <code>accent_button</code>, <code>danger_button</code>, <code>subtle_button</code>, <code>link_button</code>, <code>item(selected)</code>, <code>clickable_card</code></td></tr>
+<tr><td><code>container</code></td><td><code>background</code>, <code>content</code>, <code>card</code>, <code>card_secondary</code>, <code>dialog</code>, <code>tooltip</code>, <code>smoke</code></td></tr>
+<tr><td><code>text_input</code></td><td><code>text_input</code></td></tr>
+<tr><td><code>checkbox</code>, <code>radio</code>, <code>toggler</code></td><td><code>checkbox</code>, <code>radio</code>, <code>toggler</code></td></tr>
+<tr><td><code>slider</code>, <code>progress_bar</code></td><td><code>slider</code>, <code>progress_bar</code></td></tr>
+<tr><td><code>pick_list</code></td><td><code>pick_list</code>, Menü: <code>menu</code></td></tr>
+<tr><td><code>rule</code>, <code>scrollable</code>, <code>text</code></td><td><code>divider</code>, <code>scrollable</code>, <code>text_secondary</code>, <code>text_accent</code></td></tr>
+</tbody></table>
+</div>
+<p><code>style::RADIUS</code> (4) und <code>style::RADIUS_LARGE</code> (8) sind die Eckenradien. Widgets direkt von iced sind nicht per Tab erreichbar.</p>
+<h2 id="tastatur">Tastatur</h2>
+<p>Die Bausteine und die Seitenleiste sind ohne Maus bedienbar. Die Anwendung reicht nur die Tasten weiter:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>iced::{Subscription, Task};
+<span class="kw">use </span>iced_win11::keyboard::{<span class="self">self</span>, Action};
+<span class="kw">fn </span>subscription(_app: <span class="kw-2">&amp;</span>App) -&gt; Subscription&lt;Message&gt; {
+    keyboard::listen().map(Message::Key)
+}
+
+<span class="kw">fn </span>update(app: <span class="kw-2">&amp;mut </span>App, message: Message) -&gt; Task&lt;Message&gt; {
+    <span class="kw">match </span>message {
+        Message::Key(Action::Cancel) =&gt; app.dialog = <span class="bool-val">false</span>,
+        Message::Key(action) =&gt; <span class="kw">return </span>keyboard::navigate(action),
+    }
+    Task::none()
+}</code></pre></div><div class="table"><table><thead><tr><th>Taste</th><th>Wirkung</th></tr></thead><tbody>
+<tr><td>Tab, Umschalt+Tab</td><td>nächstes oder voriges Element; lange Seiten rollen mit</td></tr>
+<tr><td>Enter, Leertaste</td><td>Knopf auslösen</td></tr>
+<tr><td>Leertaste</td><td>Kästchen, Schalter, Auswahlpunkt</td></tr>
+<tr><td>Pfeile, Pos1, Ende</td><td>Regler und Klappliste (beim Regler auch Bild auf/ab)</td></tr>
+<tr><td>Escape</td><td>meldet <code>Action::Cancel</code>, die App entscheidet</td></tr>
+</tbody></table>
+</div>
+<p>Nach dem Öffnen eines Dialogs setzt <code>keyboard::navigate(Action::Next)</code> den Fokus auf den ersten Knopf.
+<code>keyboard::focusable(element, Some(nachricht))</code> macht eigene Elemente bedienbar, <code>keyboard::scroll_to_focus()</code> ist die Operation,
+die das Element mit dem Fokus ins Bild rollt.</p>
+<h2 id="Übergänge">Übergänge</h2>
+<p>Schalter, Seitenleiste, aufklappbare Bereiche, Seitenwechsel und Dialog bewegen sich wie unter Windows 11. Die Anwendung muss
+dafür nichts tun. Ist in Windows „Animationseffekte“ abgeschaltet (<code>system::animations()</code> liefert <code>false</code>), springt alles
+sofort um. Eine neue Seite erkennt <code>w::page</code> an ihrem Titel.</p>
+<h2 id="mica">Mica</h2>
+<p>Der durchscheinende Fensterhintergrund von Windows 11 ab 22H2. <code>mica::prepare()</code> gehört ganz an den Anfang von <code>main</code>: Es
+prüft die Voraussetzungen und gibt iced Vulkan vor (Umgebungsvariable <code>WGPU_BACKEND</code>, die auch gestartete Programme erben).</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>iced::{Element, Task, Theme};
+<span class="kw">use </span>iced_win11::{Accent, Mode, mica, theme};
+
+<span class="attr">#[derive(Debug, Clone)]
+</span><span class="kw">enum </span>Message {
+    Mica(bool),
+}
+
+<span class="kw">struct </span>App {
+    mica: bool,
+}
+
+<span class="kw">fn </span>app_theme(<span class="kw">_</span>: <span class="kw-2">&amp;</span>App) -&gt; Theme {
+    theme(Mode::Light, <span class="kw-2">&amp;</span>Accent::default())
+}
+
+<span class="kw">fn </span>update(app: <span class="kw-2">&amp;mut </span>App, Message::Mica(on): Message) -&gt; Task&lt;Message&gt; {
+    app.mica = on;
+    mica::set(on, app_theme(app))
+}
+
+<span class="kw">fn </span>view(app: <span class="kw-2">&amp;</span>App) -&gt; Element&lt;<span class="lifetime">'_</span>, Message&gt; {
+    iced_win11::widgets::toggle_switch(app.mica).label(<span class="string">"Mica"</span>).on_toggle_maybe(mica::is_available().then_some(Message::Mica)).into()
+}
+
+<span class="kw">fn </span>main() -&gt; iced::Result {
+    <span class="kw">let </span>available = mica::prepare();
+    iced::application(
+        <span class="kw">move </span>|| (App { mica: available }, mica::set(available, theme(Mode::Light, <span class="kw-2">&amp;</span>Accent::default()))),
+        update,
+        view,
+    )
+    .theme(app_theme)
+    .transparent(available)
+    .style(mica::style)
+    .run()
+}</code></pre></div><div class="table"><table><thead><tr><th>Funktion</th><th>Aufgabe</th></tr></thead><tbody>
+<tr><td><code>prepare()</code></td><td>prüfen und Vulkan vorgeben; <code>true</code>, wenn Mica möglich ist</td></tr>
+<tr><td><code>is_available()</code></td><td>ob <code>prepare</code> erfolgreich war</td></tr>
+<tr><td><code>set(an, theme)</code></td><td>ein- oder ausschalten, richtet auch die Titelleiste ein</td></tr>
+<tr><td><code>is_on()</code></td><td>ob Mica gerade an ist</td></tr>
+<tr><td><code>style</code></td><td>Anwendungsstil, mit Mica durchsichtig</td></tr>
+</tbody></table>
+</div>
+<p>Ist das Fenster nicht aktiv, zeigt Windows selbst eine einfarbige Fläche. Bleibt der Hintergrund auf einem Rechner schwarz,
+schaltet die Grafikkarte unter Vulkan nicht durch. Biete deshalb immer einen Schalter an und bereite Mica nicht vor, wenn er
+aus ist und bleiben soll.</p>
+<h2 id="anbindung-an-windows">Anbindung an Windows</h2><div class="table"><table><thead><tr><th>Funktion in <code>system</code></th><th>Ergebnis</th></tr></thead><tbody>
+<tr><td><code>mode()</code></td><td>eingestellter App-Modus</td></tr>
+<tr><td><code>accent()</code></td><td>eingestellte Akzentfarbe mit allen Stufen</td></tr>
+<tr><td><code>mode_changes()</code></td><td>Subscription, meldet den Wechsel zwischen hell und dunkel</td></tr>
+<tr><td><code>style_window(theme)</code></td><td>färbt die Titelleiste des ältesten Fensters</td></tr>
+<tr><td><code>style_window_with_id(id, &amp;theme)</code></td><td>dasselbe für ein bestimmtes Fenster</td></tr>
+<tr><td><code>animations()</code></td><td>ob Windows Bewegungen zeigen soll</td></tr>
+</tbody></table>
+</div>
+<p>Auf anderen Systemen liefern diese Funktionen Standardwerte und tun sonst nichts.</p>
+<h2 id="grenzen-und-fehlersuche">Grenzen und Fehlersuche</h2>
+<ul>
+<li><strong>Keine Sprachausgabe.</strong> iced 0.14 gibt Narrator oder NVDA nichts weiter.</li>
+<li><strong>Die Klappliste öffnet sich nicht per Tastatur.</strong> Die Pfeiltasten wählen direkt.</li>
+<li><strong>Symbole fehlen (leere Kästchen).</strong> „Segoe Fluent Icons“ gibt es ab Windows 11.</li>
+<li><strong>Farben wirken falsch.</strong> <code>web-colors</code> muss aktiv sein; das Crate schaltet es selbst ein.</li>
+<li><strong>Hintergrund schwarz mit Mica.</strong> Siehe <a href="#mica">Mica</a>.</li>
+<li><strong>Kein Übergang zu sehen.</strong> In Windows ist „Animationseffekte“ abgeschaltet.</li>
+<li><strong>Alles ansehen:</strong> <code>cargo run --example gallery</code>. Die Galerie kennt <code>--dark</code>, <code>--light</code>, <code>--accent=#107C10</code>,
+<code>--page=input</code>, <code>--compact</code>, <code>--no-mica</code>.</li>
+</ul>
+
+    
+
+  </main>
+</div>
+
+<script src="seite.js"></script>
+</body>
+</html>
