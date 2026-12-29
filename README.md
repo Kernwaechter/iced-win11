@@ -6,7 +6,7 @@ settings, the Segoe fonts, Fluent icons and the classic layout with a sidebar.
 ```toml
 [dependencies]
 iced = "0.14"
-iced-win11 = { path = "../iced-win11" }
+iced-win11 = "0.1"
 ```
 
 Have a look: `cargo run --example gallery`

@@ -22,12 +22,12 @@ describes all features. The individual signatures are in the API documentation (
 
 ## Adding the crate
 
-The crate is not on crates.io yet. Add it by path and choose the renderer on iced:
+Add the crate and choose the renderer on iced:
 
 ```toml
 [dependencies]
 iced = { version = "0.14", features = ["crisp"] }
-iced-win11 = { path = "../iced-win11" }
+iced-win11 = "0.1"
 ```
 
 | Feature | Effect |

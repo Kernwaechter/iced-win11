@@ -45,10 +45,10 @@
 beschreibt alle Funktionen. Die Signaturen im Einzelnen stehen in der API-Dokumentation (<code>cargo doc --open</code>).</p>
 
 <h2 id="einbinden">Einbinden</h2>
-<p>Das Crate ist noch nicht auf crates.io. Binde es über seinen Pfad ein und wähle bei iced den Renderer:</p>
+<p>Binde das Crate ein und wähle bei iced den Renderer:</p>
 <div class="example-wrap"><pre class="language-toml"><code>[dependencies]
 iced = { version = &quot;0.14&quot;, features = [&quot;crisp&quot;] }
-iced-win11 = { path = &quot;../iced-win11&quot; }</code></pre></div><div class="table"><table><thead><tr><th>Feature</th><th>Wirkung</th></tr></thead><tbody>
+iced-win11 = &quot;0.1&quot;</code></pre></div><div class="table"><table><thead><tr><th>Feature</th><th>Wirkung</th></tr></thead><tbody>
 <tr><td><code>mica</code> (Vorgabe)</td><td>Modul <code>mica</code>; bringt <code>wgpu</code> mit Vulkan mit</td></tr>
 <tr><td><code>wayland</code> (Vorgabe)</td><td>nur unter Linux von Belang</td></tr>
 <tr><td><code>x11</code></td><td>nur unter Linux von Belang</td></tr>

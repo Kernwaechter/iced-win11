@@ -22,12 +22,12 @@ beschreibt alle Funktionen. Die Signaturen im Einzelnen stehen in der API-Dokume
 
 ## Einbinden
 
-Das Crate ist noch nicht auf crates.io. Binde es über seinen Pfad ein und wähle bei iced den Renderer:
+Binde das Crate ein und wähle bei iced den Renderer:
 
 ```toml
 [dependencies]
 iced = { version = "0.14", features = ["crisp"] }
-iced-win11 = { path = "../iced-win11" }
+iced-win11 = "0.1"
 ```
 
 | Feature | Wirkung |
