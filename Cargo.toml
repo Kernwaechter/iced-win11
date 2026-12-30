@@ -8,7 +8,7 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/Kernwaechter/iced-win11"
 documentation = "https://docs.rs/iced-win11"
 readme = "README.md"
-exclude = ["web/", "VEROEFFENTLICHUNG.md", ".github/"]
+exclude = ["web/", "assets/", "VEROEFFENTLICHUNG.md", ".github/"]
 keywords = ["iced", "gui", "fluent", "windows", "theme"]
 categories = ["gui"]
 
